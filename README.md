@@ -18,8 +18,8 @@ or building, and it works straight from disk (`file://`) or from any static host
   folding). DC blockers are fitted throughout, recursive filters have denormal guards, and the OUTPUT has a
   true look-ahead peak limiter with a −0.5 dBFS ceiling. A NaN guard resets the engine if a patch ever goes
   unstable, and preset changes fade out and back in.
-- **46 factory presets** in four banks: *Latin Noise 70s/80s* (25), *West Coast* (8), *Digital Machines* (8) and
-  *Noise & Experimental* (5).
+- **70 factory presets** in four banks: *Latin Noise 70s/80s* (33), *West Coast* (14), *Digital Machines* (13)
+  and *Noise & Experimental* (10).
 - **⚄ RANDOM** builds a new patch that is always routed to the output. It picks a voice and a pitch source, adds
   optional processors, a pinged or enveloped low pass gate and an optional second layer, then echo/reverb and
   2–5 modulation cables. Drum patterns and knobs are randomized within safe limits. **Shift-click** (or
@@ -76,6 +76,9 @@ underground noise scenes. They don't recreate any recording.
 - **Elsewhere:** Jacqueline Nova (Bogotá), Medellín's 80s punk, Juan Blanco's electroacoustic studio (Havana),
   Vytas Brenner's Moog folk (Caracas), Alfredo del Mónaco's studio (Caracas), and the cassette culture that
   carried all of it by mail.
+- **Scenes and styles:** Andean cosmic prog, Brazilian tropicália studio work, Uruguayan tape music, Buenos Aires
+  *rock nacional* synths, chicha fuzz organ, Tijuana cassette industrial, Paulista post-punk, and the Havana film
+  institute's sound workshop.
 
 ## Tests
 

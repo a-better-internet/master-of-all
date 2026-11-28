@@ -40,7 +40,7 @@ function serve() {
   await page.waitForFunction(() => window.MasterApp && window.MasterApp.ui);
   check(await page.locator('.mod').count() === 26, 'rack has 26 modules');
   const nPresets = await page.evaluate(() => document.querySelectorAll('#presetSel option').length);
-  check(nPresets >= 46, `preset menu lists ${nPresets} presets`);
+  check(nPresets >= 70, `preset menu lists ${nPresets} presets`);
   if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, 'splash.png') }); }
 
   await page.click('#splashPower');
