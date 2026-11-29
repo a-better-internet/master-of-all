@@ -618,6 +618,220 @@
         ['drum.mix', 'mix.in1'], ['lpg.out1', 'mix.in2'], ['mix.out', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
     },
 
+    {
+      name: 'Altiplano · Sikuris en Cinta', cat: LATIN,
+      notes: 'Andean panpipe hocket: two voices split one pentatonic line between them, note by note, over a bombo, breath and a wide reverb.',
+      p: {
+        'clock.bpm': 100, 'clock.mult': 1,
+        'seq.quant': 6, 'seq.range': 1.5, 'seq.s1': 0.33, 'seq.s2': 0.5, 'seq.s3': 0.61, 'seq.s4': 0.5, 'seq.s5': 0.39, 'seq.s6': 0.5, 'seq.s7': 0.28, 'seq.s8': 0.17,
+        'cplx.pfreq': 293.7, 'cplx.mfreq': 4, 'cplx.fm': 0.03, 'cplx.timbre': 0.1,
+        'fmv.freq': 293.7, 'fmv.ratio': 1, 'fmv.index': 0.4,
+        'lpg.m1': 1, 'lpg.v1': 0.35, 'lpg.r1': 0.2, 'lpg.m2': 1, 'lpg.v2': 0.35, 'lpg.r2': 0.2,
+        'drum.kt': 0.25, 'drum.kd': 0.6,
+        'mix.l1': 0.8, 'mix.l2': 0.8, 'mix.l3': 0.7,
+        'delay.time': 0.3, 'delay.fb': 0.3, 'delay.mix': 0.25,
+        'verb.size': 0.85, 'verb.decay': 0.65, 'verb.mix': 0.4, 'out.level': 0.85
+      },
+      sq: { k: 'x.......x.......', t: 'x...x...x...x...', b: '..x...x...x...x.' },
+      c: [['seq.cv', 'cplx.pitch'], ['seq.cv', 'fmv.pitch'], ['sqncr.t5', 'lpg.ping1'], ['sqncr.t6', 'lpg.ping2'], ['cplx.out', 'lpg.in1'], ['fmv.out', 'lpg.in2'],
+        ['lpg.out1', 'mix.in1'], ['lpg.out2', 'mix.in2'], ['drum.kick', 'mix.in3'], ['mix.out', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Candombe Eléctrico ’78', cat: LATIN,
+      notes: 'Montevideo candombe: chico, repique and piano drums with the stick-on-shell madera, under a plucked arpeggio and tape echo.',
+      p: {
+        'clock.bpm': 118, 'clock.swing': 8, 'clock.mult': 2,
+        'drum.ht': 0.4, 'drum.hd': 0.15, 'drum.hl': 0.5, 'drum.tt': 0.55, 'drum.td': 0.3, 'drum.tl': 0.75, 'drum.kt': 0.3, 'drum.kd': 0.45, 'drum.kl': 0.8,
+        'drum.morph': 0, 'drum.bt': 0.3, 'drum.bl': 0.45,
+        'arp.algo': 2, 'arp.latch': 1, 'arp.gate': 0.4,
+        'cplx.pfreq': 261.6, 'cplx.mfreq': 523.2, 'cplx.mtrack': 1, 'cplx.fm': 0.12, 'cplx.timbre': 0.15,
+        'lpg.m1': 1, 'lpg.v1': 0.3, 'lpg.r1': 0.3,
+        'mix.l1': 0.75, 'mix.l2': 0.75,
+        'delay.time': 0.38, 'delay.fb': 0.4, 'delay.wow': 0.35, 'delay.mix': 0.3,
+        'verb.mix': 0.2, 'out.level': 0.52
+      },
+      arp: [57, 60, 64, 67],
+      sq: { h: '.xx..xx..xx..xx.', t: 'f..x..x.x.f..x..', k: 'x...x.x.x...x.x.', b: 'x.x..x.x.x..x.x.' },
+      c: [['arp.pitch', 'cplx.pitch'], ['arp.trig', 'lpg.ping1'], ['cplx.out', 'lpg.in1'], ['drum.mix', 'mix.in1'], ['lpg.out1', 'mix.in2'],
+        ['mix.out', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Merengue Sintetizado ’84', cat: LATIN,
+      notes: 'Santo Domingo synth merengue: tambora and scraping güira at full speed, a bouncing FM bass outlining the chords.',
+      p: {
+        'clock.bpm': 150, 'clock.mult': 2,
+        'drum.tt': 0.45, 'drum.td': 0.25, 'drum.tl': 0.8, 'drum.ht': 0.7, 'drum.hd': 0.07, 'drum.hl': 0.45, 'drum.kd': 0.35, 'drum.kl': 0.75,
+        'seq.quant': 2, 'seq.range': 1.5, 'seq.s1': 0, 'seq.s2': 0.22, 'seq.s3': 0.39, 'seq.s4': 0.22, 'seq.s5': 0.28, 'seq.s6': 0.5, 'seq.s7': 0.39, 'seq.s8': 0.22,
+        'fmv.freq': 65.4, 'fmv.ratio': 1, 'fmv.index': 1.4, 'fmv.fb': 0.15,
+        'lpg.m1': 1, 'lpg.v1': 0.1, 'lpg.r1': 0.35,
+        'mix.l1': 0.75, 'mix.l2': 0.8,
+        'verb.mix': 0.15, 'out.level': 0.85
+      },
+      sq: { k: 'x...x...x...x...', t: 'x..x.xx.x..x.xx.', h: 'x.xxx.xxx.xxx.xx' },
+      c: [['seq.cv', 'fmv.pitch'], ['seq.trig', 'lpg.ping1'], ['fmv.out', 'lpg.in1'], ['drum.mix', 'mix.in1'], ['lpg.out1', 'mix.in2'],
+        ['mix.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Batucada Industrial ’87', cat: LATIN,
+      notes: 'A samba school marching through a factory: surdo, caixa rolls, repinique and agogô, overdriven, ring-modulated into metal and crushed.',
+      p: {
+        'clock.bpm': 132,
+        'drum.drive': 1, 'drum.kt': 0.15, 'drum.kd': 0.55, 'drum.kl': 1, 'drum.st': 0.7, 'drum.sd': 0.2, 'drum.snap': 0.9,
+        'drum.tt': 0.6, 'drum.td': 0.25, 'drum.morph': 1, 'drum.bt': 0.6, 'drum.bl': 0.55,
+        'ring.freq': 97, 'ring.mix': 0.5, 'ring.level': 1,
+        'mix.l1': 0.7, 'mix.l2': 0.5,
+        'bits.bits': 9, 'bits.rate': 16000, 'bits.mix': 0.6,
+        'verb.size': 0.6, 'verb.mix': 0.25, 'out.level': 0.75
+      },
+      sq: { k: 'x.......x.x.....', s: '2.x.2.xx2.x.2.x2', t: 'x..x..x.....x.x.', b: 'x.x..x.x.x..x.x.' },
+      c: [['drum.mix', 'mix.in1'], ['drum.mix', 'ring.a'], ['ring.out', 'mix.in2'], ['mix.out', 'bits.in'], ['bits.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Tango Fantasma ’77', cat: LATIN,
+      notes: 'A ghost bandoneón: reedy square-wave voices swell and overlap with vibrato over a faint habanera, through a stretched tape.',
+      p: {
+        'clock.bpm': 66, 'clock.mult': 1,
+        'arp.algo': 3, 'arp.latch': 1, 'arp.gate': 1, 'arp.oct': 1,
+        'poly.src': 1, 'poly.wave': 0.6, 'poly.detune': 0.3, 'poly.atk': 140, 'poly.dec': 900, 'poly.sus': 0.8, 'poly.rel': 1100, 'poly.cut': 2200, 'poly.res': 0.15, 'poly.level': 1,
+        'lfo1.wave': 1, 'lfo1.rate': 5.2,
+        'util.a1': 0.012,
+        'drum.kt': 0.2, 'drum.kd': 0.5, 'drum.kl': 0.5, 'drum.tt': 0.25, 'drum.tl': 0.4,
+        'mix.l1': 0.9, 'mix.l2': 0.45,
+        'delay.time': 0.05, 'delay.fb': 0.1, 'delay.wow': 0.85, 'delay.mix': 0.45,
+        'verb.size': 0.75, 'verb.mix': 0.35, 'out.level': 0.85
+      },
+      arp: [57, 60, 64, 69, 71],
+      sq: { k: 'x..xx.x.', t: '....x...' },
+      c: [['lfo1.bi', 'util.in1'], ['util.out1', 'poly.pitch'], ['poly.out', 'mix.in1'], ['drum.mix', 'mix.in2'], ['mix.out', 'delay.in'],
+        ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Kultrún y Trutruka', cat: LATIN,
+      notes: 'Mapuche ritual impressions: a steady kultrún drum, shaking bells, and a long natural-trumpet tone stepping through its harmonics with a folded, brassy swell.',
+      p: {
+        'clock.bpm': 96, 'clock.mult': 1,
+        'drum.tt': 0.25, 'drum.td': 0.4, 'drum.tl': 0.9, 'drum.ht': 0.9, 'drum.hd': 0.2, 'drum.hl': 0.35, 'drum.kl': 0,
+        'seq.steps': 4, 'seq.quant': 1, 'seq.range': 2, 'seq.div': 4, 'seq.s1': 0, 'seq.s2': 0.5, 'seq.s3': 0.79, 'seq.s4': 0.5,
+        'cplx.pfreq': 110, 'cplx.mfreq': 2.5, 'cplx.fm': 0.05, 'cplx.timbre': 0.05, 'cplx.tAmt': 0.9, 'cplx.sym': 0.25,
+        'func1.atk': 150, 'func1.dec': 600, 'func1.sus': 0.7, 'func1.rel': 500,
+        'lpg.m1': 1, 'lpg.v1': 0.3, 'lpg.r1': 0.2,
+        'mix.l1': 0.7, 'mix.l2': 0.8,
+        'verb.size': 0.95, 'verb.decay': 0.75, 'verb.mix': 0.45, 'out.level': 0.78
+      },
+      sq: { t: 'X.x.x.x.X.x.x.x.', h: '2.2.2.2.2.2.2.2.' },
+      c: [['seq.cv', 'cplx.pitch'], ['seq.gate', 'func1.gate'], ['func1.env', 'cplx.timb'], ['func1.env', 'lpg.cv1'], ['cplx.out', 'lpg.in1'],
+        ['drum.mix', 'mix.in1'], ['lpg.out1', 'mix.in2'], ['mix.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Frevo Eletrônico ’82', cat: LATIN,
+      notes: 'Recife carnival at full tilt: frevo snare rolls and surdo, with brassy FM stabs leaping around a major scale.',
+      p: {
+        'clock.bpm': 152, 'clock.mult': 2,
+        'drum.st': 0.65, 'drum.sd': 0.25, 'drum.sl': 0.75, 'drum.snap': 0.75, 'drum.kt': 0.2, 'drum.kd': 0.5, 'drum.hl': 0.3,
+        'seq.quant': 2, 'seq.range': 2, 'seq.dir': 3, 'seq.g3': 0, 'seq.g6': 0,
+        'fmv.freq': 261.6, 'fmv.ratio': 1, 'fmv.index': 0.8, 'fmv.iAmt': 0.6, 'fmv.fb': 0.35,
+        'func2.atk': 4, 'func2.rel': 180,
+        'lpg.m1': 1, 'lpg.v1': 0.12, 'lpg.r1': 0.25,
+        'mix.l1': 0.7, 'mix.l2': 0.75,
+        'verb.size': 0.5, 'verb.mix': 0.2, 'out.level': 0.8
+      },
+      sq: { k: 'x.......x.......', s: 'x.xxx.xx.xxx.x.x', h: '..x...x...x...x.' },
+      c: [['seq.cv', 'fmv.pitch'], ['seq.trig', 'func2.trig'], ['func2.env', 'fmv.idx'], ['func2.env', 'lpg.cv1'], ['fmv.out', 'lpg.in1'],
+        ['drum.mix', 'mix.in1'], ['lpg.out1', 'mix.in2'], ['mix.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Tecnopop Chilango ’86', cat: LATIN,
+      notes: 'Mexico City techno-pop: a bright sorted poly arpeggio, a minor FM bassline and a clean drum machine, with a quarter-note echo.',
+      p: {
+        'clock.bpm': 124, 'clock.mult': 2,
+        'arp.algo': 0, 'arp.oct': 2, 'arp.latch': 1, 'arp.gate': 0.45,
+        'poly.src': 1, 'poly.wave': 0.3, 'poly.detune': 0.25, 'poly.atk': 2, 'poly.dec': 300, 'poly.sus': 0.3, 'poly.rel': 250, 'poly.cut': 3800, 'poly.res': 0.3, 'poly.level': 0.9,
+        'seq.quant': 3, 'seq.range': 1, 'seq.div': 2, 'seq.s1': 0, 'seq.s2': 0, 'seq.s3': 0.25, 'seq.s4': 0.42, 'seq.s5': 0, 'seq.s6': 0, 'seq.s7': 0.58, 'seq.s8': 0.42,
+        'fmv.freq': 55, 'fmv.ratio': 1, 'fmv.index': 1.2,
+        'lpg.m1': 1, 'lpg.v1': 0.1,
+        'mix.l1': 0.7, 'mix.l2': 0.7, 'mix.l3': 0.75,
+        'delay.time': 0.484, 'delay.fb': 0.35, 'delay.mix': 0.25,
+        'verb.mix': 0.2, 'out.level': 0.8
+      },
+      arp: [57, 60, 64, 67, 72],
+      sq: { k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+      c: [['seq.cv', 'fmv.pitch'], ['seq.trig', 'lpg.ping1'], ['fmv.out', 'lpg.in1'], ['drum.mix', 'mix.in1'], ['poly.out', 'mix.in2'], ['lpg.out1', 'mix.in3'],
+        ['mix.out', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Huayno Sintético', cat: LATIN,
+      notes: 'Andean huayno pulse (long-short-short) on a bombo, a strummed shaker, and a bright charango-like arpeggio plucked through a quick gate.',
+      p: {
+        'clock.bpm': 116, 'clock.mult': 2,
+        'drum.tt': 0.2, 'drum.td': 0.3, 'drum.tl': 0.85, 'drum.ht': 0.5, 'drum.hd': 0.18, 'drum.hl': 0.4, 'drum.kl': 0,
+        'arp.algo': 2, 'arp.oct': 2, 'arp.latch': 1, 'arp.gate': 0.3,
+        'cplx.pfreq': 261.6, 'cplx.mfreq': 784.8, 'cplx.mtrack': 1, 'cplx.fm': 0.22, 'cplx.timbre': 0.25,
+        'lpg.m1': 1, 'lpg.v1': 0.08, 'lpg.r1': 0.35,
+        'mix.l1': 0.75, 'mix.l2': 0.8,
+        'delay.time': 0.13, 'delay.fb': 0.25, 'delay.mix': 0.2,
+        'verb.mix': 0.25, 'out.level': 0.85
+      },
+      arp: [57, 60, 62, 64, 67],
+      sq: { t: 'x.xxx.xxx.xxx.xx', h: 'x.x.x.x.x.x.x.x.' },
+      c: [['arp.pitch', 'cplx.pitch'], ['arp.trig', 'lpg.ping1'], ['cplx.out', 'lpg.in1'], ['drum.mix', 'mix.in1'], ['lpg.out1', 'mix.in2'],
+        ['mix.out', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Bossa Eletrônica ’69', cat: LATIN,
+      notes: 'Early electronic bossa: soft major-seventh chords rolled by the arpeggiator, brushed hats, a rim-click bossa clave and a gentle kick.',
+      p: {
+        'clock.bpm': 128, 'clock.swing': 15, 'clock.mult': 2,
+        'arp.algo': 3, 'arp.latch': 1, 'arp.gate': 0.9,
+        'poly.src': 1, 'poly.wave': 0.1, 'poly.detune': 0.2, 'poly.atk': 20, 'poly.dec': 900, 'poly.sus': 0.4, 'poly.rel': 800, 'poly.cut': 1800, 'poly.res': 0.1, 'poly.level': 1,
+        'drum.morph': 0, 'drum.bt': 0.45, 'drum.bd': 0.15, 'drum.bl': 0.35, 'drum.hl': 0.3, 'drum.hd': 0.25, 'drum.ht': 0.4, 'drum.kl': 0.5, 'drum.kt': 0.3, 'drum.kd': 0.4,
+        'mix.l1': 0.8, 'mix.l2': 0.6,
+        'delay.time': 0.47, 'delay.fb': 0.3, 'delay.mix': 0.2,
+        'verb.size': 0.6, 'verb.mix': 0.3, 'out.level': 1.84
+      },
+      arp: [53, 57, 60, 64, 67],
+      sq: { k: 'x..x....x..x....', h: 'oooooooooooooooo', b: 'x..x..x...x..x..' },
+      c: [['poly.out', 'mix.in1'], ['drum.mix', 'mix.in2'], ['mix.out', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Valparaíso · Zona Portuaria', cat: LATIN,
+      notes: 'A Chilean port at night as industrial noise: metal clanks on a 13-step cycle, a foghorn swelling on its own, waves of filtered noise.',
+      p: {
+        'clock.bpm': 70,
+        'drum.morph': 1, 'drum.bt': 0.2, 'drum.bd': 0.7, 'drum.bl': 0.6, 'drum.ht': 0.2, 'drum.hd': 0.5, 'drum.hl': 0.4, 'drum.kl': 0, 'drum.sl': 0,
+        'cplx.pfreq': 55, 'cplx.mfreq': 55, 'cplx.mtrack': 1, 'cplx.mshape': 0.66,
+        'fold.gain': 0.25,
+        'func1.atk': 900, 'func1.dec': 10, 'func1.rel': 3500, 'func1.hold': 1500, 'func1.loop': 1, 'func1.cA': 1,
+        'lpg.m1': 1, 'lpg.r1': 0.3,
+        'filt.cut': 380, 'filt.res': 0.4, 'filt.amt': 0.6,
+        'lfo1.wave': 3, 'lfo1.rate': 0.12, 'lfo1.smooth': 230,
+        'mix.l1': 0.6, 'mix.l2': 0.8, 'mix.l3': 0.9,
+        'verb.size': 0.9, 'verb.decay': 0.7, 'verb.mix': 0.4, 'out.level': 0.45
+      },
+      sq: { b: 'x....x..x....', h: '..x.......x..x.' },
+      c: [['drum.mix', 'mix.in1'], ['cplx.mod', 'fold.in'], ['fold.out', 'lpg.in1'], ['func1.env', 'lpg.cv1'], ['lpg.out1', 'mix.in2'],
+        ['noise.pink', 'filt.in'], ['lfo1.bi', 'filt.cv'], ['filt.lp', 'mix.in3'], ['mix.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Psicodelia Limeña ’70', cat: LATIN,
+      notes: 'Lima garage psych: a fuzz riff in minor pentatonic through an LFO-swept wah, a loose beat and a splashy room.',
+      p: {
+        'clock.bpm': 118, 'clock.mult': 2,
+        'seq.quant': 6, 'seq.range': 1, 'seq.s1': 0, 'seq.s2': 0, 'seq.s3': 0.25, 'seq.s4': 0.42, 'seq.s5': 0.58, 'seq.s6': 0.42, 'seq.s7': 0.25, 'seq.s8': 0.83,
+        'cplx.pfreq': 110, 'cplx.mfreq': 110, 'cplx.mtrack': 1, 'cplx.mshape': 1,
+        'fold.gain': 0.6,
+        'filt.cut': 900, 'filt.res': 0.72, 'filt.amt': 0.55, 'filt.drive': 0.5,
+        'lfo1.wave': 1, 'lfo1.rate': 1.6,
+        'func1.atk': 2, 'func1.dec': 250, 'func1.sus': 0.6, 'func1.rel': 150,
+        'lpg.m1': 0, 'lpg.v1': 0.05,
+        'drum.drive': 0.35, 'drum.hd': 0.15,
+        'mix.l1': 0.7, 'mix.l2': 0.7,
+        'verb.size': 0.45, 'verb.mix': 0.25, 'out.level': 1.02
+      },
+      sq: { k: 'x.....x.x.......', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+      c: [['seq.cv', 'cplx.pitch'], ['seq.gate', 'func1.gate'], ['cplx.mod', 'fold.in'], ['fold.out', 'filt.in'], ['lfo1.bi', 'filt.cv'], ['filt.bp', 'lpg.in1'],
+        ['func1.env', 'lpg.cv1'], ['drum.mix', 'mix.in1'], ['lpg.out1', 'mix.in2'], ['mix.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+
     // ═══════════════════════════════ WEST COAST ═══════════════════════════════
     {
       name: 'Bongo Pings', cat: WEST,
@@ -826,6 +1040,92 @@
         ['lpg.out1', 'mix.in1'], ['lpg.out2', 'mix.in2'], ['mix.out', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
     },
 
+    {
+      name: 'Timbre Sequencer', cat: WEST,
+      notes: 'The pitch never moves: the sequencer plays the wavefolder instead, so the melody is made of timbres on one note.',
+      p: {
+        'clock.bpm': 104, 'clock.mult': 1,
+        'seq.dir': 2, 'seq.s1': 0.05, 'seq.s2': 0.35, 'seq.s3': 0.7, 'seq.s4': 0.2, 'seq.s5': 0.9, 'seq.s6': 0.5, 'seq.s7': 0.15, 'seq.s8': 0.6,
+        'cplx.pfreq': 110, 'cplx.mfreq': 220, 'cplx.mtrack': 1, 'cplx.fm': 0.1, 'cplx.timbre': 0, 'cplx.tAmt': 0.95, 'cplx.sym': 0.2,
+        'lpg.m1': 1, 'lpg.v1': 0.35, 'lpg.r1': 0.3,
+        'delay.time': 0.43, 'delay.fb': 0.4, 'delay.mix': 0.3,
+        'verb.mix': 0.3, 'out.level': 0.65
+      },
+      c: [['seq.raw', 'cplx.timb'], ['seq.trig', 'lpg.ping1'], ['cplx.out', 'lpg.in1'], ['lpg.out1', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Pressure Expression · play me', cat: WEST, keys: true,
+      notes: 'Press lower on the touch pads (or send MIDI CC1) to push harder: pressure opens the gate and drives the wavefolder at the same time.',
+      p: {
+        'touch.glide': 0.1,
+        'cplx.pfreq': 261.6, 'cplx.mfreq': 2, 'cplx.mtrack': 1, 'cplx.fm': 0.1, 'cplx.timbre': 0, 'cplx.tAmt': 0.8, 'cplx.sym': 0.2,
+        'lpg.m1': 1, 'lpg.a1': 1, 'lpg.v1': 0.15, 'lpg.r1': 0.3,
+        'delay.time': 0.42, 'delay.fb': 0.3, 'delay.mix': 0.2,
+        'verb.mix': 0.3, 'out.level': 0.6
+      },
+      c: [['touch.press', 'cplx.timb'], ['touch.press', 'lpg.cv1'], ['cplx.out', 'lpg.in1'], ['lpg.out1', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Bouncing Ball', cat: WEST,
+      notes: 'Every bar a ball is dropped: one function generator speeds up an LFO whose end-of-cycle pulses strike the gate faster and faster as the pitch falls.',
+      p: {
+        'clock.bpm': 60,
+        'func2.atk': 0.5, 'func2.dec': 10, 'func2.rel': 3600, 'func2.cDR': 0.3,
+        'lfo1.rate': 1.5, 'lfo1.wave': 0,
+        'util.a1': 0.8, 'util.o1': -0.2,
+        'cplx.pfreq': 330, 'cplx.mfreq': 660, 'cplx.mtrack': 1, 'cplx.fm': 0.12, 'cplx.timbre': 0.1,
+        'lpg.m1': 1, 'lpg.v1': 0.12, 'lpg.r1': 0.3,
+        'verb.size': 0.5, 'verb.mix': 0.25, 'out.level': 0.61
+      },
+      c: [['clock.bar', 'func2.trig'], ['clock.bar', 'lfo1.reset'], ['func2.inv', 'lfo1.rate'], ['lfo1.eoc', 'lpg.ping1'], ['func2.env', 'util.in1'],
+        ['util.out1', 'cplx.pitch'], ['cplx.out', 'lpg.in1'], ['lpg.out1', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Harmonic Ladder', cat: WEST,
+      notes: 'The principal holds one note while the sequencer moves the modulation oscillator up the harmonic series (1, 2, 3, 4, 5, 6×): FM timbres climb a ladder.',
+      p: {
+        'clock.bpm': 92, 'clock.mult': 1,
+        'seq.steps': 6, 'seq.quant': 1, 'seq.range': 3, 'seq.s1': 0, 'seq.s2': 0.333, 'seq.s3': 0.528, 'seq.s4': 0.667, 'seq.s5': 0.778, 'seq.s6': 0.861,
+        'cplx.pfreq': 130.8, 'cplx.mfreq': 130.8, 'cplx.mtrack': 0, 'cplx.fm': 0.5, 'cplx.timbre': 0.1,
+        'lpg.m1': 1, 'lpg.v1': 0.45, 'lpg.r1': 0.25,
+        'delay.time': 0.65, 'delay.fb': 0.4, 'delay.mix': 0.3,
+        'verb.size': 0.8, 'verb.mix': 0.35, 'out.level': 0.75
+      },
+      c: [['seq.cv', 'cplx.mpitch'], ['seq.trig', 'lpg.ping1'], ['cplx.out', 'lpg.in1'], ['lpg.out1', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Stereo Pings', cat: WEST,
+      notes: 'Two gate channels kept apart: the left plays the sequencer on the complex oscillator, the right plays random notes on the FM voice; the reverb keeps them in two places.',
+      p: {
+        'clock.bpm': 108, 'clock.mult': 2,
+        'seq.quant': 6, 'seq.range': 2,
+        'rand.walk': 0.5, 'rand.gprob': 0.55,
+        'cplx.pfreq': 196, 'cplx.mfreq': 392, 'cplx.mtrack': 1, 'cplx.fm': 0.15, 'cplx.timbre': 0.2,
+        'fmv.freq': 392, 'fmv.ratio': 3, 'fmv.index': 1.2,
+        'lpg.m1': 1, 'lpg.v1': 0.3, 'lpg.r1': 0.35, 'lpg.m2': 1, 'lpg.v2': 0.25, 'lpg.r2': 0.4,
+        'verb.size': 0.7, 'verb.decay': 0.55, 'verb.mix': 0.35, 'out.level': 0.54
+      },
+      c: [['seq.cv', 'cplx.pitch'], ['seq.trig', 'lpg.ping1'], ['cplx.out', 'lpg.in1'], ['rand.step', 'fmv.pitch'], ['rand.gate', 'lpg.ping2'], ['fmv.out', 'lpg.in2'],
+        ['lpg.out1', 'verb.inL'], ['lpg.out2', 'verb.inR'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Wavefolder Bassline', cat: WEST,
+      notes: 'A 16th-note bassline whose every note starts folded and bright and decays to a pure sine, with only hats for company.',
+      p: {
+        'clock.bpm': 118, 'clock.mult': 2,
+        'seq.quant': 3, 'seq.range': 1, 'seq.s1': 0, 'seq.s2': 0, 'seq.s3': 0.58, 'seq.s4': 0, 'seq.s5': 0.25, 'seq.s6': 0, 'seq.s7': 0.42, 'seq.s8': 0.83, 'seq.g6': 0,
+        'cplx.pfreq': 55, 'cplx.mfreq': 110, 'cplx.mtrack': 1, 'cplx.fm': 0.1, 'cplx.timbre': 0.05, 'cplx.tAmt': 0.9, 'cplx.sym': 0.3,
+        'func2.atk': 1, 'func2.rel': 220,
+        'lpg.m1': 1, 'lpg.v1': 0.1, 'lpg.r1': 0.4,
+        'drum.hl': 0.4, 'drum.hd': 0.12,
+        'mix.l1': 0.8, 'mix.l2': 0.5,
+        'verb.mix': 0.12, 'out.level': 0.7
+      },
+      sq: { h: '..x...x...x...xx' },
+      c: [['seq.cv', 'cplx.pitch'], ['seq.trig', 'func2.trig'], ['func2.env', 'cplx.timb'], ['seq.trig', 'lpg.ping1'], ['cplx.out', 'lpg.in1'],
+        ['lpg.out1', 'mix.in1'], ['drum.hat', 'mix.in2'], ['mix.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+
     // ═══════════════════════════════ DIGITAL MACHINES ═══════════════════════════════
     {
       name: 'DRUM · Basic Beat', cat: DIGI,
@@ -1022,6 +1322,91 @@
       c: [['clock.bar', 'rand.clk'], ['rand.step', 'util.in1'], ['util.out1', 'sqncr.pat'], ['drum.mix', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
     },
 
+    {
+      name: 'SQNCR · Live Record Kit', cat: DIGI,
+      notes: 'A recording template: only a kick is laid down and REC is armed at 1/16. Tap the pads or keys 1–6 to record snare, hats, claps, toms and bells into the loop.',
+      p: { 'clock.bpm': 100, 'sqncr.rec': 1, 'sqncr.quant': 2, 'drum.drive': 0.25, 'verb.mix': 0.12, 'out.level': 1.1 },
+      sq: { k: 'x...x...x...x...' },
+      c: [['drum.mix', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Polymeter Kit 3·4·5·7·11·16', cat: DIGI,
+      notes: 'Six tracks, six lengths: 3, 4, 5, 7, 11 and 16 steps. The full cycle takes 18,480 steps, about 41 minutes at this tempo.',
+      p: { 'clock.bpm': 112, 'drum.morph': 0.5, 'drum.tt': 0.6, 'drum.drive': 0.3, 'delay.time': 0.134, 'delay.fb': 0.25, 'delay.mix': 0.15, 'out.level': 0.95 },
+      sq: { k: 'x..', s: '...x', h: 'x.xx.', c: '....x..', t: 'x....x.x...', b: 'x.....o.........' },
+      c: [['drum.mix', 'delay.in'], ['delay.out', 'out.L']]
+    },
+    {
+      name: 'ARP · Four-Octave Lead', cat: DIGI,
+      notes: 'A minor-seventh chord run up through four octaves by the ARP on the FM voice, each note opening its own index envelope.',
+      p: {
+        'clock.bpm': 126, 'clock.mult': 2,
+        'arp.algo': 0, 'arp.oct': 4, 'arp.latch': 1, 'arp.gate': 0.7,
+        'fmv.freq': 130.8, 'fmv.ratio': 1, 'fmv.index': 0.6, 'fmv.iAmt': 0.5, 'fmv.fb': 0.25,
+        'func2.atk': 2, 'func2.rel': 220,
+        'lpg.m1': 1, 'lpg.v1': 0.15, 'lpg.r1': 0.3,
+        'delay.time': 0.357, 'delay.fb': 0.45, 'delay.mix': 0.3,
+        'verb.mix': 0.25, 'out.level': 0.75
+      },
+      arp: [57, 60, 64, 67],
+      c: [['arp.pitch', 'fmv.pitch'], ['arp.trig', 'func2.trig'], ['func2.env', 'fmv.idx'], ['arp.trig', 'lpg.ping1'], ['fmv.out', 'lpg.in1'],
+        ['lpg.out1', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Chip Drums & Bass', cat: DIGI,
+      notes: 'A square-wave bass and the whole kit forced through a 5-bit, 11 kHz converter: a handheld console from another timeline.',
+      p: {
+        'clock.bpm': 150, 'clock.mult': 2,
+        'seq.quant': 3, 'seq.range': 1, 'seq.s1': 0, 'seq.s2': 0.58, 'seq.s3': 0, 'seq.s4': 0.42, 'seq.s5': 0, 'seq.s6': 0.83, 'seq.s7': 0.58, 'seq.s8': 0.25,
+        'cplx.pfreq': 55, 'cplx.mfreq': 55, 'cplx.mtrack': 1, 'cplx.mshape': 1,
+        'func1.atk': 1, 'func1.rel': 110,
+        'lpg.m1': 0, 'lpg.v1': 0,
+        'mix.l1': 0.6, 'mix.l2': 0.65,
+        'bits.bits': 5, 'bits.rate': 11025, 'bits.mix': 1,
+        'out.level': 0.6
+      },
+      sq: { k: 'x...x...x..xx...', s: '....x.......x..x', h: 'x.x.x.x.x.x.x.x.' },
+      c: [['seq.cv', 'cplx.pitch'], ['seq.trig', 'func1.trig'], ['func1.env', 'lpg.cv1'], ['cplx.mod', 'lpg.in1'], ['lpg.out1', 'mix.in1'], ['drum.mix', 'mix.in2'],
+        ['mix.out', 'bits.in'], ['bits.out', 'out.L']]
+    },
+    {
+      name: 'Shuffle House', cat: DIGI,
+      notes: 'Heavy swing on a four-on-the-floor kit with open off-beat hats, and short organ-like FM stabs gated by the sequencer.',
+      p: {
+        'clock.bpm': 122, 'clock.swing': 32, 'clock.mult': 2,
+        'drum.kt': 0.35, 'drum.kd': 0.45, 'drum.hd': 0.25, 'drum.hl': 0.5, 'drum.cl': 0.6,
+        'seq.quant': 4, 'seq.range': 1, 'seq.s1': 0.58, 'seq.s2': 0.58, 'seq.s3': 0.5, 'seq.s4': 0.58, 'seq.s5': 0.42, 'seq.s6': 0.42, 'seq.s7': 0.5, 'seq.s8': 0.33,
+        'seq.g1': 0, 'seq.g3': 1, 'seq.g4': 0, 'seq.g5': 0, 'seq.g7': 1, 'seq.g8': 0,
+        'fmv.freq': 261.6, 'fmv.ratio': 2, 'fmv.index': 1.8, 'fmv.fb': 0.1,
+        'func1.atk': 2, 'func1.rel': 140,
+        'lpg.m1': 0, 'lpg.v1': 0.03,
+        'mix.l1': 0.75, 'mix.l2': 0.6,
+        'delay.time': 0.369, 'delay.fb': 0.35, 'delay.mix': 0.2,
+        'verb.mix': 0.15, 'out.level': 1.6
+      },
+      sq: { k: 'x...x...x...x...', h: '..x...x...x...x.', c: '....x.......x...' },
+      c: [['seq.cv', 'fmv.pitch'], ['seq.trig', 'func1.trig'], ['func1.env', 'lpg.cv1'], ['fmv.out', 'lpg.in1'], ['drum.mix', 'mix.in1'], ['lpg.out1', 'mix.in2'],
+        ['mix.out', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'XOR Arpeggio', cat: DIGI,
+      notes: 'An audio-rate LFO played in tune by the ARP (through the attenuverter for exact pitch), while the sequencer rewrites its XOR bits every beat.',
+      p: {
+        'clock.bpm': 120, 'clock.mult': 2,
+        'arp.algo': 2, 'arp.latch': 1, 'arp.oct': 2, 'arp.gate': 0.6,
+        'util.a1': 0.5,
+        'lfo1.rate': 261.6, 'lfo1.wave': 1,
+        'seq.s1': 0.0, 'seq.s2': 0.2, 'seq.s3': 0.33, 'seq.s4': 0.66, 'seq.s5': 0.1, 'seq.s6': 0.5, 'seq.s7': 0.8, 'seq.s8': 0.25, 'seq.div': 2,
+        'filt.cut': 4000, 'filt.res': 0.2,
+        'lpg.m1': 1, 'lpg.v1': 0.15, 'lpg.r1': 0.3,
+        'delay.time': 0.375, 'delay.fb': 0.35, 'delay.mix': 0.25,
+        'verb.mix': 0.2, 'out.level': 0.55
+      },
+      arp: [60, 63, 67, 70],
+      c: [['arp.pitch', 'util.in1'], ['util.out1', 'lfo1.rate'], ['seq.raw', 'lfo1.xor'], ['lfo1.bi', 'filt.in'], ['filt.lp', 'lpg.in1'], ['arp.trig', 'lpg.ping1'],
+        ['lpg.out1', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+
     // ═══════════════════════════════ NOISE & EXPERIMENTAL ═══════════════════════════════
     {
       name: 'Xorshift Choir', cat: NOISE,
@@ -1156,6 +1541,99 @@
       },
       c: [['cplx.out', 'fold.in'], ['fold.out', 'lpg.in1'], ['rand.flux', 'lpg.cv1'], ['lpg.out1', 'delay.in'], ['delay.wet', 'cplx.fm'],
         ['delay.wet', 'slew.in'], ['slew.env', 'fold.cv'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+
+    {
+      name: 'Dial-Up Handshake', cat: NOISE,
+      notes: 'Modem negotiation: pure tones hopping at random, a ring-modulated carrier and bursts of white noise switched by a flopped LFO, all through a phone-line converter.',
+      p: {
+        'lfo1.wave': 2, 'lfo1.rate': 7,
+        'util.a1': 1, 'util.o1': 0.5,
+        'fmv.freq': 600, 'fmv.ratio': 1, 'fmv.index': 0, 'fmv.snap': 1,
+        'ring.freq': 2100, 'ring.mix': 0.5, 'ring.level': 1,
+        'lfo2.rate': 3, 'lfo2.wave': 0, 'lfo2.flop': 34,
+        'lpg.m2': 0, 'lpg.v2': 0,
+        'mix.l1': 0.6, 'mix.l2': 0.35,
+        'bits.bits': 8, 'bits.rate': 8000, 'bits.mix': 1,
+        'filt.cut': 3400, 'filt.res': 0.1, 'out.level': 1.01
+      },
+      c: [['lfo1.uni', 'util.in1'], ['util.out1', 'fmv.pitch'], ['fmv.out', 'ring.a'], ['ring.out', 'mix.in1'], ['noise.white', 'lpg.in2'], ['lfo2.uni', 'lpg.cv2'],
+        ['lpg.out2', 'mix.in2'], ['mix.out', 'bits.in'], ['bits.out', 'filt.in'], ['filt.lp', 'out.L']]
+    },
+    {
+      name: 'Rain on Corrugated Roof', cat: NOISE,
+      notes: 'Dense crackle as rain, hissing through a high-pass, with some drops ringing the metal of a cowbell tuned high.',
+      p: {
+        'noise.dens': 420,
+        'filt.cut': 2800, 'filt.res': 0.3,
+        'drum.morph': 0.8, 'drum.bt': 0.95, 'drum.bd': 0.08, 'drum.bl': 0.4, 'drum.kl': 0, 'drum.sl': 0, 'drum.hl': 0, 'drum.cl': 0, 'drum.tl': 0,
+        'mix.l1': 0.7, 'mix.l2': 0.5,
+        'verb.size': 0.6, 'verb.mix': 0.35, 'out.level': 1
+      },
+      c: [['noise.crack', 'filt.in'], ['filt.hp', 'mix.in1'], ['noise.crack', 'drum.t6'], ['drum.bell', 'mix.in2'], ['mix.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Subway Brakes', cat: NOISE,
+      notes: 'Rumble of a tunnel under a high-resonance band-pass that screeches whenever a random brake envelope fires.',
+      p: {
+        'clock.bpm': 80,
+        'rand.gprob': 0.25,
+        'func2.atk': 300, 'func2.dec': 10, 'func2.rel': 1800, 'func2.hold': 400,
+        'filt.cut': 1800, 'filt.res': 0.96, 'filt.amt': 0.4,
+        'lpg.o2': 0.3, 'lpg.a2': 0, 'lpg.m2': 2, 'lpg.r2': 0.3,
+        'mix.l1': 0.35, 'mix.l2': 0.9,
+        'verb.size': 0.75, 'verb.mix': 0.35, 'out.level': 0.8
+      },
+      c: [['rand.gate', 'func2.trig'], ['noise.white', 'filt.in'], ['func2.env', 'filt.cv'], ['filt.bp', 'mix.in1'], ['noise.pink', 'lpg.in2'], ['lpg.out2', 'mix.in2'],
+        ['mix.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Glass Harmonica', cat: NOISE,
+      notes: 'High, glassy FM tones glide slowly through a major scale and ring on in a bright, long echo, like wet fingers on spinning glass.',
+      p: {
+        'clock.bpm': 72, 'clock.mult': 1,
+        'seq.div': 4, 'seq.quant': 2, 'seq.range': 1, 'seq.slew': 0.5,
+        'fmv.freq': 880, 'fmv.ratio': 2, 'fmv.index': 0.3,
+        'lfo2.rate': 0.15, 'lfo2.wave': 1,
+        'lpg.o1': 0.5, 'lpg.a1': 0.4, 'lpg.m1': 1,
+        'delay.time': 0.8, 'delay.fb': 0.8, 'delay.tone': 0.9, 'delay.mix': 0.4,
+        'verb.size': 1, 'verb.decay': 0.85, 'verb.mix': 0.5, 'out.level': 0.6
+      },
+      c: [['seq.cv', 'fmv.pitch'], ['fmv.out', 'lpg.in1'], ['lfo2.uni', 'lpg.cv1'], ['lpg.out1', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Pájaros Digitales', cat: NOISE,
+      notes: 'Digital birds: quick upward FM chirps fired at random, over insects made from pitched digital noise, in an open space.',
+      p: {
+        'clock.bpm': 120, 'clock.mult': 3,
+        'rand.gprob': 0.18,
+        'func2.atk': 25, 'func2.dec': 10, 'func2.rel': 70,
+        'util.a1': 0.9,
+        'fmv.freq': 1700, 'fmv.ratio': 2, 'fmv.index': 0.8,
+        'lpg.m1': 1, 'lpg.v1': 0.05, 'lpg.r1': 0.2,
+        'noise.rate': 3000,
+        'filt.cut': 5000, 'filt.res': 0.85, 'filt.amt': 0.4,
+        'lfo1.wave': 2, 'lfo1.rate': 0.5,
+        'mix.l1': 0.8, 'mix.l2': 0.25,
+        'verb.size': 0.8, 'verb.mix': 0.4, 'out.level': 1.65
+      },
+      c: [['clock.mult', 'rand.clk'], ['rand.gate', 'func2.trig'], ['func2.env', 'util.in1'], ['util.out1', 'fmv.pitch'], ['rand.gate', 'lpg.ping1'], ['fmv.out', 'lpg.in1'],
+        ['noise.digi', 'filt.in'], ['lfo1.bi', 'filt.cv'], ['lpg.out1', 'mix.in1'], ['filt.bp', 'mix.in2'], ['mix.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Power Station Hum', cat: NOISE,
+      notes: 'A 60 Hz transformer buzz folded into harmonics, slowly breathing, with occasional high-voltage arcs ringing a resonant gate.',
+      p: {
+        'cplx.pfreq': 60, 'cplx.mfreq': 120, 'cplx.mtrack': 1, 'cplx.fm': 0.1, 'cplx.timbre': 0.35, 'cplx.tAmt': 0.3,
+        'lfo1.wave': 3, 'lfo1.rate': 0.1,
+        'lpg.o1': 0.55, 'lpg.a1': 0, 'lpg.m1': 2, 'lpg.r1': 0.2,
+        'noise.dens': 4,
+        'lpg.m2': 2, 'lpg.r2': 0.92, 'lpg.v2': 0.15,
+        'mix.l1': 0.7, 'mix.l2': 0.8,
+        'verb.size': 0.45, 'verb.mix': 0.25, 'out.level': 0.5
+      },
+      c: [['lfo1.uni', 'cplx.timb'], ['cplx.out', 'lpg.in1'], ['noise.crack', 'lpg.in2'], ['noise.crack', 'lpg.ping2'], ['lpg.out1', 'mix.in1'], ['lpg.out2', 'mix.in2'],
+        ['mix.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
     },
 
     {
