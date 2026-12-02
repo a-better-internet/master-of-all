@@ -14,7 +14,7 @@
 
   var app = {
     state: null, ctx: null, node: null, ready: false, keyOct: 0, dirty: false, current: null,
-    user: [], takes: [], rec: null, lastArp: [], prefs: lsGet(LS_PREFS, { latency: 'balanced', cables: 0 })
+    user: [], takes: [], rec: null, lastArp: [], prefs: lsGet(LS_PREFS, { latency: 'balanced', cables: 0, rate: 0, wav: '24' }), lastRef: null
   };
   window.MasterApp = app;
 
@@ -143,6 +143,9 @@
     $('pname').textContent = (st.name || 'Untitled') + (app.dirty ? ' *' : '');
     $('pnotes').textContent = st.notes || '';
     $('pnotes').title = st.notes || '';
+    var list = presetList(), cur = app.current || app.lastRef, pos = -1;
+    for (var i = 0; i < list.length; i++) if (list[i].ref === cur) pos = i;
+    $('ppos').textContent = pos >= 0 ? (pos + 1) + '/' + list.length + (app.current ? '' : ' ·') : '';
   }
   function presetList() {
     var list = [];
@@ -166,6 +169,7 @@
     $('del').disabled = !(app.current && app.current[0] === 'u');
   }
   function loadRef(ref) {
+    app.lastRef = ref;
     var t = ref[0], i = +ref.slice(2), st;
     try {
       if (t === 'f') st = MP.fromPreset(PRESETS[i]);
@@ -176,7 +180,9 @@
   }
   function step(d) {
     var list = presetList(), idx = -1;
-    for (var i = 0; i < list.length; i++) if (list[i].ref === app.current) idx = i;
+    var cur = app.current || app.lastRef; // after RANDOM/edits, continue from the last preset loaded
+    for (var i = 0; i < list.length; i++) if (list[i].ref === cur) idx = i;
+    if (idx < 0) idx = d > 0 ? -1 : 0;
     idx = (idx + d + list.length) % list.length;
     loadRef(list[idx].ref);
   }
@@ -261,7 +267,10 @@
     try {
       var Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx || !window.AudioWorkletNode) throw new Error('This browser has no AudioWorklet support. Use a current Chrome, Edge, Firefox or Safari.');
-      app.ctx = new Ctx({ latencyHint: app.prefs.latency || 'balanced' });
+      var opts = { latencyHint: app.prefs.latency || 'balanced' };
+      if (+app.prefs.rate > 0) opts.sampleRate = +app.prefs.rate;
+      try { app.ctx = new Ctx(opts); }
+      catch (err) { delete opts.sampleRate; app.ctx = new Ctx(opts); app.toast('This device cannot run the engine at ' + app.prefs.rate + ' Hz — using the device rate'); }
       var url = URL.createObjectURL(new Blob([workletSource()], { type: 'application/javascript' }));
       await app.ctx.audioWorklet.addModule(url);
       URL.revokeObjectURL(url);
@@ -336,7 +345,7 @@
       $('recTime').textContent = t; if (app.ui.outRecT) app.ui.outRecT.textContent = t + ' · ' + (app.rec.frames * 6 / 1048576).toFixed(1) + ' MB';
       if (s > 3600) { app.toast('Recording reached 60 minutes — stopped'); stopRec(); }
     }, 250);
-    app.status('recording 24-bit stereo @ ' + app.rec.sr + ' Hz');
+    app.status('recording ' + (app.prefs.wav === '32f' ? '32-bit float' : '24-bit') + ' stereo @ ' + app.rec.sr + ' Hz');
   }
   function stopRec() {
     if (!app.rec || app.rec.stopping) return;
@@ -351,7 +360,8 @@
     if (d.final) {
       var r = app.rec; app.rec = null;
       if (!r.frames) { app.toast('Nothing recorded'); return; }
-      var blob = window.encodeWav24(r.L, r.R, r.sr);
+      var f32 = app.prefs.wav === '32f';
+      var blob = f32 ? window.encodeWavF32(r.L, r.R, r.sr) : window.encodeWav24(r.L, r.R, r.sr);
       var dur = r.frames / r.sr;
       var name = 'master-of-all_' + safeName(app.state.name) + '_' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.wav';
       app.takes.unshift({ name: name, blob: blob, url: URL.createObjectURL(blob), dur: dur });
@@ -359,7 +369,7 @@
       download(blob, name);
       $('recTime').textContent = fmtDur(dur);
       if (app.ui.outRecT) app.ui.outRecT.textContent = '24-bit WAV';
-      app.toast('Saved ' + fmtDur(dur) + ' · 24-bit WAV · ' + (blob.size / 1048576).toFixed(1) + ' MB');
+      app.toast('Saved ' + fmtDur(dur) + ' · ' + (f32 ? '32-bit float' : '24-bit') + ' WAV @ ' + r.sr + ' Hz · ' + (blob.size / 1048576).toFixed(1) + ' MB');
     }
   }
   function fmtDur(s) { var m = Math.floor(s / 60), x = (s % 60).toFixed(1); return (m < 10 ? '0' : '') + m + ':' + (x < 10 ? '0' : '') + x; }
@@ -401,7 +411,15 @@
   var KEYS = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12, o: 13, l: 14, p: 15, ';': 16 };
   var down = {};
   function typing(e) { var t = e.target; return t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.isContentEditable); }
+  var ARROWS = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
   document.addEventListener('keydown', function (e) {
+    // preset stepping works everywhere except text fields (also while the preset menu has focus)
+    if (ARROWS[e.key] && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      var t = e.target, tag = t && t.tagName;
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && !(t && t.isContentEditable) && !(tag === 'SELECT' && t.id !== 'presetSel')) {
+        e.preventDefault(); step(ARROWS[e.key]); return;
+      }
+    }
     if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
     var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (down[k]) { if (k === ' ' || KEYS[k] !== undefined) e.preventDefault(); return; }
@@ -454,6 +472,10 @@
     setCables(app.prefs.cables || 0);
     $('latency').value = app.prefs.latency || 'balanced';
     $('latency').onchange = function (e) { app.prefs.latency = e.target.value; lsSet(LS_PREFS, app.prefs); restartAudio(); e.target.blur(); };
+    $('rate').value = String(app.prefs.rate || 0);
+    $('rate').onchange = function (e) { app.prefs.rate = +e.target.value; lsSet(LS_PREFS, app.prefs); restartAudio(); e.target.blur(); };
+    $('wavfmt').value = app.prefs.wav || '24';
+    $('wavfmt').onchange = function (e) { app.prefs.wav = e.target.value; lsSet(LS_PREFS, app.prefs); e.target.blur(); };
     $('helpBtn').onclick = function () { $('help').classList.add('show'); };
     $('helpClose').onclick = function () { $('help').classList.remove('show'); };
     var tb = $('libTable');

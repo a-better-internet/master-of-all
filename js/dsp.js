@@ -121,15 +121,67 @@ function MASTER_DSP() {
     var w = TAU * fc / fs, c = Math.cos(w), s = Math.sin(w), al = s / (2 * q), a0 = 1 + al;
     return [(1 - c) / 2 / a0, (1 - c) / a0, (1 - c) / 2 / a0, -2 * c / a0, (1 - al) / a0];
   }
-  var DEC_C1 = lpCoefs(Math.min(0.43 * SR, 20500), 2 * SR, 0.5412);
-  var DEC_C2 = lpCoefs(Math.min(0.43 * SR, 20500), 2 * SR, 1.3066);
-  // 2× oversampling decimator (4th-order Butterworth at the original Nyquist)
-  function Decim2() { this.f1 = new Biquad(DEC_C1); this.f2 = new Biquad(DEC_C2); }
-  Decim2.prototype.run = function (a, b) {
-    this.f2.run(this.f1.run(a));
-    return this.f2.run(this.f1.run(b));
+  // ── Oversampling: Kaiser-windowed halfband FIR filters ──
+  // HB63: 63 taps, passband to 0.416·fs (20 kHz @ 48 k), > 90 dB stopband from
+  //       0.584·fs, i.e. everything that would alias into the audible band.
+  // HB23: 23 taps for the first 4×→2× stage, where the transition band is wide.
+  function bessel0(x) { var s = 1, t = 1; for (var k = 1; k < 40; k++) { t *= (x / (2 * k)) * (x / (2 * k)); s += t; } return s; }
+  function halfband(N, beta) {
+    var c = (N - 1) / 2, h = new Float64Array(N), sum = 0, i;
+    for (i = 0; i < N; i++) {
+      var x = i - c, sinc = x === 0 ? 1 : Math.sin(PI * x / 2) / (PI * x / 2);
+      var r = x / c, w = bessel0(beta * Math.sqrt(Math.max(0, 1 - r * r))) / bessel0(beta);
+      h[i] = 0.5 * sinc * w;
+      if (x !== 0 && (Math.abs(x) % 2) === 0) h[i] = 0; // exact halfband zeros
+      sum += h[i];
+    }
+    for (i = 0; i < N; i++) h[i] /= sum;
+    return h;
+  }
+  var HB63 = halfband(63, 9.0), HB23 = halfband(23, 7.0);
+  function nzIdx(h) { var a = []; for (var i = 0; i < h.length; i++) if (h[i] !== 0) a.push(i); return Int32Array.from(a); }
+  // 2:1 decimator — feed two high-rate samples (oldest first), get one output
+  function Decim(h) {
+    this.h = h; this.N = h.length; this.buf = new Float64Array(2 * h.length); this.pos = 0; this.nz = nzIdx(h);
+    this.hz = new Float64Array(this.nz.length); for (var i = 0; i < this.nz.length; i++) this.hz[i] = h[this.nz[i]];
+  }
+  Decim.prototype.push = function (x) { var N = this.N; this.pos = (this.pos + N - 1) % N; this.buf[this.pos] = this.buf[this.pos + N] = x; };
+  Decim.prototype.run = function (a, b) {
+    this.push(a); this.push(b);
+    var buf = this.buf, p = this.pos, nz = this.nz, hz = this.hz, y = 0;
+    for (var i = 0; i < nz.length; i++) y += hz[i] * buf[p + nz[i]];
+    return y;
   };
-  Decim2.prototype.reset = function () { this.f1.reset(); this.f2.reset(); };
+  Decim.prototype.reset = function () { this.buf.fill(0); };
+  function Decim2() { this.d = new Decim(HB63); }
+  Decim2.prototype.run = function (a, b) { return this.d.run(a, b); };
+  Decim2.prototype.reset = function () { this.d.reset(); };
+  function Decim4() { this.a = new Decim(HB23); this.b = new Decim(HB63); }
+  Decim4.prototype.run = function (x0, x1, x2, x3) { return this.b.run(this.a.run(x0, x1), this.a.run(x2, x3)); };
+  Decim4.prototype.reset = function () { this.a.reset(); this.b.reset(); };
+  // 1:2 interpolator — one input sample in, two high-rate outputs (o0 then o1)
+  function Interp(h) {
+    var N = h.length, c = (N - 1) / 2, ev = [], evh = [];
+    for (var k = 0; k < N; k += 2) if (h[k] !== 0) { ev.push(k / 2); evh.push(2 * h[k]); }
+    this.ev = Int32Array.from(ev); this.evh = Float64Array.from(evh);
+    this.dly = (c - 1) / 2; // odd outputs are the centre tap: a pure delay
+    this.M = (N + 1) / 2 + 1; this.buf = new Float64Array(2 * this.M); this.pos = 0; this.o0 = 0; this.o1 = 0;
+  }
+  Interp.prototype.run = function (x) {
+    var M = this.M; this.pos = (this.pos + M - 1) % M; this.buf[this.pos] = this.buf[this.pos + M] = x;
+    var buf = this.buf, p = this.pos, ev = this.ev, evh = this.evh, y = 0;
+    for (var i = 0; i < ev.length; i++) y += evh[i] * buf[p + ev[i]];
+    this.o0 = y; this.o1 = buf[p + this.dly];
+  };
+  Interp.prototype.reset = function () { this.buf.fill(0); };
+  // 1:4 interpolator (two cascaded halfbands); outputs in o[0..3]
+  function Interp4() { this.a = new Interp(HB63); this.b = new Interp(HB23); this.o = new Float64Array(4); }
+  Interp4.prototype.run = function (x) {
+    this.a.run(x); var m0 = this.a.o0, m1 = this.a.o1;
+    this.b.run(m0); this.o[0] = this.b.o0; this.o[1] = this.b.o1;
+    this.b.run(m1); this.o[2] = this.b.o0; this.o[3] = this.b.o1;
+  };
+  Interp4.prototype.reset = function () { this.a.reset(); this.b.reset(); };
 
   function DCBlock() { this.x1 = 0; this.y1 = 0; this.R = 1 - TAU * 6 / SR; }
   DCBlock.prototype.run = function (x) {
@@ -709,8 +761,9 @@ function MASTER_DSP() {
 
   // ─────────────────────────────── COMPLEX OSC ───────────────────────────────
   // Modulation oscillator (sine→tri→saw→square, PolyBLEP) cross-modulating a
-  // principal oscillator (linear through-zero FM + AM) followed by a 2×
-  // oversampled sine wavefolder with symmetry (Buchla 259 "timbre").
+  // principal oscillator (linear through-zero FM + AM) followed by a sine
+  // wavefolder with symmetry (Buchla 259 "timbre"). Everything runs at 4× the
+  // engine rate and is brought back down through halfband FIR decimators.
 
   function modWave(ph, dt, shape) {
     var s;
@@ -728,45 +781,44 @@ function MASTER_DSP() {
 
   var Cplx = inherit(function Cplx(s, e) {
     Mod.call(this, s, e);
-    this.mph = 0; this.pph = 0; this.dec = new Decim2(); this.dc = new DCBlock();
+    this.mph = 0; this.pph = 0; this.dec = new Decim4(); this.decS = new Decim4(); this.decM = new Decim4(); this.dc = new DCBlock();
+    this.yo = new Float64Array(4); this.so = new Float64Array(4); this.mo = new Float64Array(4);
   });
-  Cplx.prototype.reset = function () { this.dec.reset(); this.dc.reset(); };
+  Cplx.prototype.reset = function () { this.dec.reset(); this.decS.reset(); this.decM.reset(); this.dc.reset(); };
   Cplx.prototype.tick = function () {
     var b = this.b, O = this.O, ii = this.ii, J = this.J, p = this.p, I = this.I;
     var pitch = b[ii[J.pitch]];
     var fP = p[I.pfreq] * Math.pow(2, pitch + p[I.fine] / 12);
     var fM = p[I.mfreq] * Math.pow(2, b[ii[J.mpitch]] + (p[I.mtrack] > 0.5 ? pitch : 0));
     fP = clamp(fP, 0.01, SR * 0.45); fM = clamp(fM, 0.001, SR * 0.45);
-    var mdt = fM * ISR;
-    var m = modWave(this.mph, mdt, p[I.mshape]);
-    this.mph += mdt; if (this.mph >= 1) this.mph -= 1;
-    var fmI = p[I.fm]; fmI = fmI * 6;
+    var mdt = fM * ISR * 0.25, shape = p[I.mshape];
+    var fmI = p[I.fm] * 6;
     var ext = b[ii[J.fm]] * p[I.fmx] * 4;
-    var inc = fP * (1 + fmI * m + ext) * ISR * 0.5;
-    inc = clamp(inc, -0.24, 0.24);
     var t = clamp(p[I.timbre] + b[ii[J.timb]] * p[I.tAmt], 0, 1);
     var sym = clamp(p[I.sym] + b[ii[J.sym]], -1, 1) * 0.5;
     var g = 1 + 9 * t * t;
-    var wet = Math.min(1, t * 6);
-    this.pph += inc; this.pph -= Math.floor(this.pph);
-    var s1 = Math.sin(TAU * this.pph);
-    this.pph += inc; this.pph -= Math.floor(this.pph);
-    var s2 = Math.sin(TAU * this.pph);
-    var y1 = s1 + (foldSin(s1, g, sym * wet) - s1) * wet;
-    var y2 = s2 + (foldSin(s2, g, sym * wet) - s2) * wet;
-    var y = this.dec.run(y1, y2);
-    var am = p[I.am];
-    var amg = 1 - am * (0.5 - 0.5 * m);
-    b[O.mod] = m;
-    b[O.sine] = s2 * amg * 0.85;
-    b[O.out] = this.dc.run(y * amg) * 0.85;
+    var wet = Math.min(1, t * 6), sw = sym * wet;
+    var am = p[I.am], yo = this.yo, so = this.so, mo = this.mo;
+    for (var k = 0; k < 4; k++) {
+      var m = modWave(this.mph, mdt, shape);
+      this.mph += mdt; if (this.mph >= 1) this.mph -= 1;
+      var inc = clamp(fP * (1 + fmI * m + ext) * ISR * 0.25, -0.24, 0.24);
+      this.pph += inc; this.pph -= Math.floor(this.pph);
+      var sn = Math.sin(TAU * this.pph);
+      var amg = 1 - am * (0.5 - 0.5 * m);
+      yo[k] = (sn + (foldSin(sn, g, sw) - sn) * wet) * amg;
+      so[k] = sn * amg; mo[k] = m;
+    }
+    b[O.mod] = this.decM.run(mo[0], mo[1], mo[2], mo[3]);
+    b[O.sine] = this.decS.run(so[0], so[1], so[2], so[3]) * 0.85;
+    b[O.out] = this.dc.run(this.dec.run(yo[0], yo[1], yo[2], yo[3])) * 0.85;
   };
 
   // ─────────────────────────────── MONO FM ───────────────────────────────
 
   var Fmv = inherit(function Fmv(s, e) {
     Mod.call(this, s, e);
-    this.cph = 0; this.mph = 0; this.m1 = 0; this.m2 = 0; this.dec = new Decim2();
+    this.cph = 0; this.mph = 0; this.m1 = 0; this.m2 = 0; this.dec = new Decim4(); this.yo = new Float64Array(4);
   });
   Fmv.prototype.reset = function () { this.m1 = this.m2 = 0; this.dec.reset(); };
   Fmv.prototype.tick = function () {
@@ -776,18 +828,17 @@ function MASTER_DSP() {
     if (p[I.snap] > 0.5) r = r < 1 ? Math.max(0.25, Math.round(r * 4) / 4) : Math.round(r * 2) / 2;
     var idx = clamp(p[I.index] + b[ii[J.idx]] * p[I.iAmt] * 10, 0, 16);
     var fb = p[I.fb] * 1.6;
-    var ci = f * ISR * 0.5, mi = Math.min(f * r, SR * 0.45) * ISR * 0.5;
-    var out2 = 0, out1 = 0, mo = 0;
-    for (var k = 0; k < 2; k++) {
+    var ci = f * ISR * 0.25, mi = Math.min(f * r, SR * 0.45) * ISR * 0.25;
+    var yo = this.yo, mo = 0;
+    for (var k = 0; k < 4; k++) {
       this.mph += mi; this.mph -= Math.floor(this.mph);
       var m = Math.sin(TAU * this.mph + fb * 0.5 * (this.m1 + this.m2));
       this.m2 = this.m1; this.m1 = m;
       this.cph += ci; this.cph -= Math.floor(this.cph);
-      var y = Math.sin(TAU * this.cph + idx * m);
-      if (k === 0) out1 = y; else out2 = y;
+      yo[k] = Math.sin(TAU * this.cph + idx * m);
       mo = m;
     }
-    b[O.out] = this.dec.run(out1, out2) * 0.8;
+    b[O.out] = this.dec.run(yo[0], yo[1], yo[2], yo[3]) * 0.8;
     b[O.mod] = mo;
   };
 
@@ -800,7 +851,7 @@ function MASTER_DSP() {
     Mod.call(this, s, e);
     this.v = [];
     for (var i = 0; i < POLYN; i++) this.v.push({ note: -1, ph1: rnd(), ph2: rnd(), env: new ADSR(), age: 0, timer: -1, vel: 1, on: false });
-    this.held = []; this.filt = new SVF(); this.age = 0; this.dc = new DCBlock();
+    this.held = []; this.filt = new SVF(); this.age = 0; this.dc = new DCBlock(); this.dec = new Decim2();
   });
   Poly.prototype.reset = function () { this.v.forEach(function (v) { v.env.reset(); v.on = false; v.note = -1; v.timer = -1; }); this.filt.reset(); this.held.length = 0; };
   Poly.prototype.alloc = function (n, vel, timer) {
@@ -847,25 +898,28 @@ function MASTER_DSP() {
       for (var q = 0; q < POLYN; q++) this.v[q].env.set(ms(p[I.atk]), ms(p[I.dec]), p[I.sus], ms(p[I.rel]), 0.3, 0.0001);
     }
     var tr = p[I.trans] + 12 * b[ii[J.pitch]];
-    var det = p[I.detune] * 0.25, w = p[I.wave], sum = 0, anyGate = 0;
+    var det = p[I.detune] * 0.25, w = p[I.wave], sum = 0, sum0 = 0, anyGate = 0;
     for (var i = 0; i < POLYN; i++) {
       var v = this.v[i];
       if (v.timer >= 0) { if (v.timer-- <= 0) { v.timer = -1; v.on = false; v.env.gate(0); } }
       if (v.on) anyGate = 1;
       if (v.env.state === 0 && v.env.out === 0) continue;
-      var e = v.env.process();
+      var e = v.env.process() * (0.4 + 0.6 * v.vel);
       var f = mtof(v.note + tr);
-      var dt1 = Math.min(f * Math.pow(2, det / 12) * ISR, 0.45), dt2 = Math.min(f * Math.pow(2, -det / 12) * ISR, 0.45);
-      v.ph1 += dt1; if (v.ph1 >= 1) v.ph1 -= 1;
-      v.ph2 += dt2; if (v.ph2 >= 1) v.ph2 -= 1;
-      var sa = (2 * v.ph1 - 1 - blep(v.ph1, dt1)) + (2 * v.ph2 - 1 - blep(v.ph2, dt2));
-      var pw = 0.5 - 0.35 * Math.max(0, w - 0.5) * 2;
-      var sq1 = (v.ph1 < pw ? 1 : -1) + blep(v.ph1, dt1) - blep((v.ph1 + 1 - pw) % 1, dt1);
-      var sq2 = (v.ph2 < pw ? 1 : -1) + blep(v.ph2, dt2) - blep((v.ph2 + 1 - pw) % 1, dt2);
-      var sqs = sq1 + sq2;
-      var mixw = Math.min(1, w * 2);
-      sum += (sa + (sqs - sa) * mixw) * e * (0.4 + 0.6 * v.vel);
+      // oscillators run at 2× the engine rate (PolyBLEP + halfband decimation)
+      var dt1 = Math.min(f * Math.pow(2, det / 12) * ISR * 0.5, 0.45), dt2 = Math.min(f * Math.pow(2, -det / 12) * ISR * 0.5, 0.45);
+      var pw = 0.5 - 0.35 * Math.max(0, w - 0.5) * 2, mixw = Math.min(1, w * 2);
+      for (var h = 0; h < 2; h++) {
+        v.ph1 += dt1; if (v.ph1 >= 1) v.ph1 -= 1;
+        v.ph2 += dt2; if (v.ph2 >= 1) v.ph2 -= 1;
+        var sa = (2 * v.ph1 - 1 - blep(v.ph1, dt1)) + (2 * v.ph2 - 1 - blep(v.ph2, dt2));
+        var sq1 = (v.ph1 < pw ? 1 : -1) + blep(v.ph1, dt1) - blep((v.ph1 + 1 - pw) % 1, dt1);
+        var sq2 = (v.ph2 < pw ? 1 : -1) + blep(v.ph2, dt2) - blep((v.ph2 + 1 - pw) % 1, dt2);
+        var vs = (sa + (sq1 + sq2 - sa) * mixw) * e;
+        if (h === 0) sum0 += vs; else sum += vs;
+      }
     }
+    sum = this.dec.run(sum0, sum);
     var fc = p[I.cut] * Math.pow(2, b[ii[J.cut]] * 2.5);
     this.filt.set(Math.min(fc, SR * 0.45), 2 - 1.85 * p[I.res]);
     var y = this.filt.run(sum * 0.5);
@@ -953,7 +1007,11 @@ function MASTER_DSP() {
     // HAT
     var h = this.h, hs = 0;
     if (h.env > 0) {
-      for (var j = 0; j < 6; j++) { h.ph[j] += HATF[j] * this.hf * 1.7 * ISR; if (h.ph[j] >= 1) h.ph[j] -= 1; hs += h.ph[j] < 0.5 ? 1 : -1; }
+      for (var j = 0; j < 6; j++) {
+        var hd = HATF[j] * this.hf * 1.7 * ISR, ph = h.ph[j] += hd;
+        if (ph >= 1) ph = h.ph[j] -= 1;
+        hs += (ph < 0.5 ? 1 : -1) + blep(ph, hd) - blep((ph + 0.5) % 1, hd);
+      }
       h.bp.run(hs * 0.18);
       var hh = h.bp.bp - h.hx; h.hx = h.bp.bp; // differentiator = gentle HP
       hs = hh * h.env * 4.5;
@@ -1271,20 +1329,24 @@ function MASTER_DSP() {
 
   // ─────────────────────────────── WAVEFOLDER ───────────────────────────────
 
+  var FOLD_LAT = 36; // base-rate samples through Interp4 → Decim4 (measured in tests/quality.js)
   var Fold = inherit(function Fold(s, e) {
-    Mod.call(this, s, e); this.x1 = 0; this.dec = new Decim2(); this.dc = new DCBlock();
+    Mod.call(this, s, e); this.up = new Interp4(); this.dec = new Decim4(); this.dc = new DCBlock();
+    this.dry = new Float64Array(64); this.di = 0; // dry path delayed to match the oversampling latency
   });
-  Fold.prototype.reset = function () { this.dec.reset(); this.dc.reset(); };
+  Fold.prototype.reset = function () { this.up.reset(); this.dec.reset(); this.dc.reset(); this.dry.fill(0); };
   Fold.prototype.tick = function () {
     var b = this.b, O = this.O, ii = this.ii, J = this.J, p = this.p, I = this.I;
     var x = b[ii[J.in]];
     var gk = clamp(p[I.gain] + b[ii[J.cv]] * p[I.amt], 0, 1);
     var g = 1 + 11 * gk * gk, sym = p[I.sym] * 0.5;
-    var xm = (this.x1 + x) * 0.5; this.x1 = x;
-    var y = this.dec.run(Math.sin(PI * 0.5 * g * (clamp(xm, -2, 2) + sym)), Math.sin(PI * 0.5 * g * (clamp(x, -2, 2) + sym)));
+    this.up.run(x); var o = this.up.o, k = PI * 0.5 * g;
+    var y = this.dec.run(Math.sin(k * (clamp(o[0], -2, 2) + sym)), Math.sin(k * (clamp(o[1], -2, 2) + sym)),
+      Math.sin(k * (clamp(o[2], -2, 2) + sym)), Math.sin(k * (clamp(o[3], -2, 2) + sym)));
     y = this.dc.run(y);
+    this.dry[this.di] = x; var xd = this.dry[(this.di + 64 - FOLD_LAT) & 63]; this.di = (this.di + 1) & 63;
     var mx = p[I.mix];
-    b[O.out] = x * (1 - mx) + y * mx * 0.9;
+    b[O.out] = xd * (1 - mx) + y * mx * 0.9;
   };
 
   // ─────────────────────────────── FILTER ───────────────────────────────
@@ -1303,15 +1365,24 @@ function MASTER_DSP() {
 
   // ─────────────────────────────── RING MOD ───────────────────────────────
 
-  var Ring = inherit(function Ring(s, e) { Mod.call(this, s, e); this.ph = 0; });
+  // Products of two signals double their bandwidth, so the multiply runs at 2×.
+  var Ring = inherit(function Ring(s, e) { Mod.call(this, s, e); this.ph = 0; this.ua = new Interp(HB63); this.ub = new Interp(HB63); this.dec = new Decim2(); });
+  Ring.prototype.reset = function () { this.ua.reset(); this.ub.reset(); this.dec.reset(); };
   Ring.prototype.tick = function () {
     var b = this.b, O = this.O, ii = this.ii, J = this.J, p = this.p, I = this.I;
     var f = clamp(p[I.freq] * Math.pow(2, b[ii[J.pitch]]), 0.1, SR * 0.45);
-    this.ph += f * ISR; if (this.ph >= 1) this.ph -= 1;
-    var bb = this.pat[J.b] ? b[ii[J.b]] : Math.sin(TAU * this.ph);
-    var a = b[ii[J.a]], mx = p[I.mix];
-    var ring = a * bb, am = a * (0.5 + 0.5 * bb);
-    b[O.out] = (ring * (1 - mx) + am * mx) * p[I.level];
+    var mx = p[I.mix], ua = this.ua, ub = this.ub;
+    ua.run(b[ii[J.a]]);
+    var b0, b1;
+    if (this.pat[J.b]) { ub.run(b[ii[J.b]]); b0 = ub.o0; b1 = ub.o1; }
+    else {
+      var d = f * ISR * 0.5;
+      this.ph += d; if (this.ph >= 1) this.ph -= 1; b0 = Math.sin(TAU * this.ph);
+      this.ph += d; if (this.ph >= 1) this.ph -= 1; b1 = Math.sin(TAU * this.ph);
+    }
+    var y0 = ua.o0 * (b0 * (1 - mx) + (0.5 + 0.5 * b0) * mx);
+    var y1 = ua.o1 * (b1 * (1 - mx) + (0.5 + 0.5 * b1) * mx);
+    b[O.out] = this.dec.run(y0, y1) * p[I.level];
   };
 
   // ─────────────────────────────── MIXER ───────────────────────────────
@@ -1384,7 +1455,21 @@ function MASTER_DSP() {
   // ─────────────────────────────── REVERB (8-line FDN) ───────────────────────────────
 
   var VLEN = [1009, 1153, 1283, 1427, 1559, 1693, 1811, 1949];
-  var APL = [142, 107, 379, 277];
+  var APL_L = [142, 107, 379, 277], APL_R = [151, 113, 397, 263];
+  var MODR = [0.13, 0.21, 0.29, 0.37, 0.47, 0.59, 0.71, 0.83];          // Hz, unrelated rates per line
+  var ER_MS = [4.3, 7.9, 11.3, 15.7, 19.1, 23.9, 29.3, 37.1];          // early reflection taps
+  var ER_G = [0.42, -0.36, 0.31, -0.27, 0.23, -0.2, 0.16, -0.13];
+  function apChain(lens, sc) { return lens.map(function (L) { return { b: new Float32Array(Math.max(1, Math.round(L * sc))), i: 0 }; }); }
+  function runAp(chain, x) {
+    for (var a = 0; a < chain.length; a++) {
+      var ap = chain[a], d = ap.b[ap.i], v = x + d * 0.6;
+      ap.b[ap.i] = v; ap.i = ap.i + 1 === ap.b.length ? 0 : ap.i + 1; x = d - v * 0.6;
+    }
+    return x;
+  }
+  // 8-line FDN (Householder feedback), every line slowly modulated with cubic
+  // interpolation, separate L/R input diffusion, early reflections, pre-delay,
+  // frequency-dependent decay and a low cut on the feed.
   var Verb = inherit(function Verb(s, e) {
     Mod.call(this, s, e);
     var sc = SR / 48000;
@@ -1392,46 +1477,64 @@ function MASTER_DSP() {
     var n = 1; while (n < 1949 * 1.7 * sc + 64) n <<= 1;
     this.mask = n - 1;
     for (var i = 0; i < 8; i++) this.lines.push(new Float32Array(n));
-    this.ap = []; this.apw = 0;
-    for (i = 0; i < 4; i++) { var L = Math.round(APL[i] * sc); this.ap.push({ b: new Float32Array(L), i: 0 }); }
-    this.mph = 0; this.y = new Float64Array(8);
+    this.apL = apChain(APL_L, sc); this.apR = apChain(APL_R, sc);
+    this.mph = new Float64Array(8); for (i = 0; i < 8; i++) this.mph[i] = i / 8;
+    this.y = new Float64Array(8); this.g = new Float64Array(8);
+    var m = 1; while (m < SR * 0.08) m <<= 1;
+    this.pre = new Float32Array(m); this.preL = new Float32Array(m); this.preR = new Float32Array(m); this.pm = m - 1; this.pw = 0;
+    this.hpL = 0; this.hpR = 0; this.hpC = 1 - Math.exp(-TAU * 110 / SR);
+    this.erT = new Float64Array(8);
   });
-  Verb.prototype.reset = function () { this.lines.forEach(function (l) { l.fill(0); }); this.ap.forEach(function (a) { a.b.fill(0); }); this.lp.fill(0); };
+  Verb.prototype.reset = function () {
+    this.lines.forEach(function (l) { l.fill(0); });
+    this.apL.concat(this.apR).forEach(function (a) { a.b.fill(0); });
+    this.lp.fill(0); this.preL.fill(0); this.preR.fill(0); this.hpL = this.hpR = 0;
+  };
   Verb.prototype.tick = function () {
-    var b = this.b, O = this.O, ii = this.ii, J = this.J, p = this.p, I = this.I;
+    var b = this.b, O = this.O, ii = this.ii, J = this.J, p = this.p, I = this.I, i;
     var inL = b[ii[J.inL]], inR = this.pat[J.inR] ? b[ii[J.inR]] : inL;
     if (this.dirty) {
       this.dirty = 0;
-      var sc = (0.35 + p[I.size] * 1.3) * SR / 48000;
+      var size = p[I.size], sc = (0.35 + size * 1.3) * SR / 48000;
       var rt = 0.3 * Math.pow(2, p[I.decay] * 6);
-      this.g = [];
-      for (var i = 0; i < 8; i++) { this.len[i] = VLEN[i] * sc; this.g.push(Math.pow(10, -3 * this.len[i] / (rt * SR))); }
+      for (i = 0; i < 8; i++) { this.len[i] = VLEN[i] * sc; this.g[i] = Math.pow(10, -3 * this.len[i] / (rt * SR)); }
       this.damp = 0.05 + p[I.damp] * 0.85;
+      this.preD = Math.round((0.002 + 0.022 * size) * SR);
+      for (i = 0; i < 8; i++) this.erT[i] = ER_MS[i] * 0.001 * SR * (0.5 + size);
+      this.modD = (2 + 7 * size) * SR / 48000;
     }
-    // input diffusion
-    var x = (inL + inR) * 0.5;
-    for (var a = 0; a < 4; a++) {
-      var ap = this.ap[a], d = ap.b[ap.i], v = x + d * 0.6;
-      ap.b[ap.i] = v; ap.i = (ap.i + 1) % ap.b.length; x = d - v * 0.6;
-    }
-    this.mph += 0.31 * ISR; if (this.mph >= 1) this.mph -= 1;
-    var md = Math.sin(TAU * this.mph) * 6 * SR / 48000;
-    var y = this.y, m = this.mask, w = this.w, sum = 0, damp = this.damp;
+    // low cut on the feed (keeps the tail clear of mud)
+    this.hpL += (inL - this.hpL) * this.hpC; this.hpR += (inR - this.hpR) * this.hpC;
+    var fl = inL - this.hpL, fr = inR - this.hpR;
+    var pm = this.pm, pw = this.pw;
+    this.preL[pw] = fl; this.preR[pw] = fr; this.pw = (pw + 1) & pm;
+    var dL = this.preL[(pw - this.preD) & pm], dR = this.preR[(pw - this.preD) & pm];
+    // early reflections
+    var erl = 0, err = 0;
     for (i = 0; i < 8; i++) {
-      var dl = this.len[i] + ((i === 0) ? md : (i === 5 ? -md : 0));
-      var rp = w - dl, ri = Math.floor(rp), fr = rp - ri, ln = this.lines[i];
-      var s = ln[ri & m] + (ln[(ri + 1) & m] - ln[ri & m]) * fr;
-      this.lp[i] = s + (this.lp[i] - s) * damp + DN;
+      var t = Math.round(this.erT[i]);
+      if (i & 1) err += this.preR[(pw - t) & pm] * ER_G[i]; else erl += this.preL[(pw - t) & pm] * ER_G[i];
+      if (i & 1) erl += this.preL[(pw - t - 7) & pm] * ER_G[i] * 0.5; else err += this.preR[(pw - t - 5) & pm] * ER_G[i] * 0.5;
+    }
+    var xL = runAp(this.apL, dL), xR = runAp(this.apR, dR);
+    var y = this.y, m = this.mask, w = this.w, sum = 0, damp = this.damp, md = this.modD;
+    for (i = 0; i < 8; i++) {
+      var ph = this.mph[i] + MODR[i] * ISR; if (ph >= 1) ph -= 1; this.mph[i] = ph;
+      var rp = w - this.len[i] - md * (1 + Math.sin(TAU * ph)), ri = Math.floor(rp), f = rp - ri, ln = this.lines[i];
+      var y0 = ln[(ri - 1) & m], y1 = ln[ri & m], y2 = ln[(ri + 1) & m], y3 = ln[(ri + 2) & m];
+      var c1 = 0.5 * (y2 - y0), c2 = y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3, c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
+      var sv = ((c3 * f + c2) * f + c1) * f + y1;
+      this.lp[i] = sv + (this.lp[i] - sv) * damp + DN;
       y[i] = this.lp[i];
       sum += y[i];
     }
     sum *= 0.25; // Householder 2/N
     for (i = 0; i < 8; i++) {
-      var inj = (i & 1) ? inR : inL;
-      this.lines[i][w & m] = (y[i] - sum) * this.g[i] + (x * 0.35 + inj * 0.15) * ((i & 2) ? -1 : 1);
+      var inj = (i & 1) ? xR : xL;
+      this.lines[i][w & m] = (y[i] - sum) * this.g[i] + inj * 0.42 * ((i & 2) ? -1 : 1);
     }
     this.w = (w + 1) & m;
-    var wl = (y[0] - y[2] + y[4] - y[6]) * 0.42, wrr = (y[1] - y[3] + y[5] - y[7]) * 0.42;
+    var wl = (y[0] - y[2] + y[4] - y[6]) * 0.42 + erl * 0.5, wrr = (y[1] - y[3] + y[5] - y[7]) * 0.42 + err * 0.5;
     var mx = p[I.mix];
     b[O.L] = inL * (1 - mx) + wl * mx;
     b[O.R] = inR * (1 - mx) + wrr * mx;
@@ -1441,20 +1544,38 @@ function MASTER_DSP() {
   // DC blocker → level → true look-ahead peak limiter (sliding-min hold +
   // box smoothing guarantees the ceiling, slow release) → final clamp.
 
-  var CEIL = 0.944; // −0.5 dBFS
+  // True-peak aware: a 4× polyphase interpolator (48 taps, as in a BS.1770
+  // true-peak meter) estimates the waveform BETWEEN samples, so the limiter
+  // holds inter-sample peaks under −1 dBTP — safe for DACs and lossy encoders.
+  // Dual release: fast recovery after transients, slow after sustained limiting.
+  var CEIL = 0.944;   // −0.5 dBFS hard sample ceiling (safety net, never reached in practice)
+  var TPCEIL = 0.881; // −1.1 dBTP detector target (≈ −0.9 dBTP measured with an 8× reference meter)
+  var TP_TAPS = 12, TP_DLY = 6;
+  var TPH = (function () {
+    var N = 4 * TP_TAPS, c = (N - 1) / 2, h = [], ph = [];
+    for (var i = 0; i < N; i++) {
+      var x = (i - c) / 4, sinc = x === 0 ? 1 : Math.sin(PI * x) / (PI * x);
+      var r = (i - c) / c; h.push(sinc * bessel0(6 * Math.sqrt(Math.max(0, 1 - r * r))) / bessel0(6));
+    }
+    for (var q = 0; q < 4; q++) { var row = new Float64Array(TP_TAPS), sum = 0; for (var k = 0; k < TP_TAPS; k++) { row[k] = h[4 * k + q]; sum += row[k]; } for (k = 0; k < TP_TAPS; k++) row[k] /= sum; ph.push(row); }
+    return ph;
+  })();
   var Out = inherit(function Out(s, e) {
     Mod.call(this, s, e);
     this.N = clamp(Math.round(SR * 0.0015), 32, 256);
-    this.dl = new Float64Array(this.N); this.dr = new Float64Array(this.N); this.di = 0;
+    this.D = this.N - 1 + TP_DLY;
+    this.dl = new Float64Array(this.D); this.dr = new Float64Array(this.D); this.di = 0;
     this.req = new Float64Array(this.N).fill(1); this.held = new Float64Array(this.N).fill(1); this.hsum = this.N; this.ri = 0;
-    this.g = 1; this.rel = tc(0.18);
+    this.hl = new Float64Array(2 * TP_TAPS); this.hr = new Float64Array(2 * TP_TAPS); this.hp = 0; this.tp1 = 0; this.tp2 = 0;
+    this.g = 1; this.gS = 1; this.relF = tc(0.05); this.atkS = tc(0.3); this.relS = tc(1.2);
     this.dcl = new DCBlock(); this.dcr = new DCBlock();
     this.yl = 0; this.yr = 0; this.fade = 1; this.fadeT = 1; this.fadeC = tc(0.008);
     this.pkL = 0; this.pkR = 0; this.grMin = 1; this.bad = false;
     this.alLeft = 0; this.alSum = 0; this.alN = 0; // auto-level measurement
   });
   Out.prototype.reset = function () {
-    this.dl.fill(0); this.dr.fill(0); this.req.fill(1); this.held.fill(1); this.hsum = this.N; this.g = 1; this.dcl.reset(); this.dcr.reset();
+    this.dl.fill(0); this.dr.fill(0); this.req.fill(1); this.held.fill(1); this.hsum = this.N; this.g = 1; this.gS = 1; this.dcl.reset(); this.dcr.reset();
+    this.hl.fill(0); this.hr.fill(0); this.tp1 = this.tp2 = 0;
   };
   Out.prototype.tick = function () {
     var b = this.b, ii = this.ii, J = this.J, p = this.p, I = this.I;
@@ -1475,19 +1596,32 @@ function MASTER_DSP() {
       }
     }
     l *= lv; r *= lv;
-    var pk = Math.max(Math.abs(l), Math.abs(r));
+    // true-peak estimate (4 interpolation phases, both channels)
+    var T = TP_TAPS; this.hp = (this.hp + T - 1) % T;
+    this.hl[this.hp] = this.hl[this.hp + T] = l; this.hr[this.hp] = this.hr[this.hp + T] = r;
+    var tp = 0, hp = this.hp, hl = this.hl, hr = this.hr;
+    for (var q = 0; q < 4; q++) {
+      var row = TPH[q], al0 = 0, ar0 = 0;
+      for (var k = 0; k < T; k++) { al0 += row[k] * hl[hp + k]; ar0 += row[k] * hr[hp + k]; }
+      if (al0 < 0) al0 = -al0; if (ar0 < 0) ar0 = -ar0;
+      if (al0 > tp) tp = al0; if (ar0 > tp) tp = ar0;
+    }
+    var raw = Math.max(Math.abs(hl[hp + TP_DLY]), Math.abs(hr[hp + TP_DLY]));
+    var pk = Math.max(tp, this.tp1, this.tp2, raw); // ±1 sample of slack around the delayed sample
+    this.tp2 = this.tp1; this.tp1 = tp;
     var N = this.N, ri = this.ri;
-    this.req[ri] = pk > CEIL ? CEIL / pk : 1;
+    this.req[ri] = pk > TPCEIL ? TPCEIL / pk : 1;
     var mn = 1, rq = this.req;
     for (var i = 0; i < N; i++) if (rq[i] < mn) mn = rq[i];
     this.hsum += mn - this.held[ri]; this.held[ri] = mn;
     this.ri = (ri + 1) % N;
     if (this.ri === 0) { var hs = 0; for (i = 0; i < N; i++) hs += this.held[i]; this.hsum = hs; }
     var sm = this.hsum / N;
-    if (sm < this.g) this.g = sm; else this.g += (sm - this.g) * this.rel;
+    if (sm < this.g) this.g = sm; else this.g += (sm - this.g) * this.relF;
+    this.gS += (sm - this.gS) * (sm < this.gS ? this.atkS : this.relS);
     var di = this.di, ol = this.dl[di], or = this.dr[di];
-    this.dl[di] = l; this.dr[di] = r; this.di = (di + 1) % (N - 1);
-    var g = this.g;
+    this.dl[di] = l; this.dr[di] = r; this.di = (di + 1) % this.D;
+    var g = this.g < this.gS ? this.g : this.gS;
     ol *= g; or *= g;
     if (ol > CEIL) ol = CEIL; else if (ol < -CEIL) ol = -CEIL;
     if (or > CEIL) or = CEIL; else if (or < -CEIL) or = -CEIL;

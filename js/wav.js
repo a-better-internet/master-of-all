@@ -31,5 +31,28 @@
     }
     return new Blob([buf], { type: 'audio/wav' });
   }
+  // 32-bit IEEE float WAV (WAVE_FORMAT_IEEE_FLOAT with fact chunk): bit-exact engine output
+  function encodeWavF32(chunksL, chunksR, sampleRate) {
+    var total = 0, i;
+    for (i = 0; i < chunksL.length; i++) total += chunksL[i].length;
+    var dataBytes = total * 8, bytes = 58 + dataBytes;
+    var buf = new ArrayBuffer(bytes), dv = new DataView(buf);
+    function str(o, s) { for (var k = 0; k < s.length; k++) dv.setUint8(o + k, s.charCodeAt(k)); }
+    str(0, 'RIFF'); dv.setUint32(4, bytes - 8, true); str(8, 'WAVE');
+    str(12, 'fmt '); dv.setUint32(16, 18, true); dv.setUint16(20, 3, true); dv.setUint16(22, 2, true);
+    dv.setUint32(24, sampleRate, true); dv.setUint32(28, sampleRate * 8, true); dv.setUint16(32, 8, true); dv.setUint16(34, 32, true); dv.setUint16(36, 0, true);
+    str(38, 'fact'); dv.setUint32(42, 4, true); dv.setUint32(46, total, true);
+    str(50, 'data'); dv.setUint32(54, dataBytes, true);
+    var o = 58;
+    for (var c = 0; c < chunksL.length; c++) {
+      var L = chunksL[c], R = chunksR[c] || L;
+      for (i = 0; i < L.length; i++) {
+        var a = L[i], b = R[i];
+        dv.setFloat32(o, a === a ? a : 0, true); dv.setFloat32(o + 4, b === b ? b : 0, true); o += 8;
+      }
+    }
+    return new Blob([buf], { type: 'audio/wav' });
+  }
   root.encodeWav24 = encodeWav24;
+  root.encodeWavF32 = encodeWavF32;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

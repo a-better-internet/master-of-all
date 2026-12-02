@@ -14,10 +14,20 @@ or building, and it works straight from disk (`file://`) or from any static host
 - **One clean signal chain.** The whole rack is evaluated sample by sample inside a single AudioWorklet, in
   topological order, with no allocations in the audio loop. Modules that don't reach the output are skipped.
   Measured load is about 4–8 % of one core.
-- **No clipping.** Knob moves are smoothed. Oscillators are band-limited (PolyBLEP, 2× oversampled FM and
-  folding). DC blockers are fitted throughout, recursive filters have denormal guards, and the OUTPUT has a
-  true look-ahead peak limiter with a −0.5 dBFS ceiling. A NaN guard resets the engine if a patch ever goes
-  unstable, and preset changes fade out and back in.
+- **Clean, alias-free tone.** Knob moves are smoothed. The complex oscillator, wavefolder and MONO FM run at 4×
+  and POLY and the ring modulator at 2× the engine rate, decimated through 63-tap halfband FIR filters (more than
+  90 dB of alias rejection). Oscillators use PolyBLEP, DC blockers are fitted throughout, and recursive filters have
+  denormal guards. Measured with `tests/quality.js`, aliasing on bright folded and FM tones is about −90 dB
+  (previously −28 to −53 dB).
+- **No clipping, even after encoding.** The OUTPUT has a true-peak look-ahead limiter: a 4× polyphase
+  interpolator estimates the waveform between samples and keeps it under about −1 dBTP. A dual release recovers
+  fast after transients and slowly after sustained limiting, so heavy limiting pumps less. Across all 100 presets
+  the worst true peak is −0.77 dBTP (an 8× reference meter); before, 9 presets reached up to +1.8 dBTP. A NaN
+  guard resets the engine if a patch ever goes unstable, and preset changes fade out and back in.
+- **Reverb:** 8-line FDN with every line slowly modulated (cubic interpolation), separate L/R input diffusion,
+  early reflections, pre-delay scaled by SIZE, frequency-dependent decay and a low cut on the feed.
+- **96 kHz HQ mode** renders the whole rack at double resolution (about twice the CPU: ~27% of one core in the
+  worst preset). Recordings are made at the engine rate.
 - **100 factory presets** in four banks: *Latin Noise 70s/80s* (45), *West Coast* (20), *Digital Machines* (19)
   and *Noise & Experimental* (16).
 - **⚄ RANDOM** builds a new patch that is always routed to the output. It picks a voice and a pitch source, adds
@@ -28,8 +38,10 @@ or building, and it works straight from disk (`file://`) or from any static host
   result.
 - **Your own presets.** SAVE stores a patch in the browser. EXPORT and IMPORT use `.json` files (all knobs,
   cables, the 8 SQNCR patterns and latched ARP notes). Your last session is restored automatically.
-- **24-bit recording.** ● REC captures the master output inside the audio thread, after the limiter, and
-  saves a stereo 24-bit PCM WAV with TPDF dither at the device sample rate.
+- **Recording.** ● REC captures the master output inside the audio thread, after the limiter, as a stereo WAV
+  at the engine rate: 24-bit PCM with TPDF dither, or 32-bit float (bit-exact with the engine).
+- **Preset browsing:** ◀ ▶ or the arrow keys (← → or ↑ ↓) step through the menu in order. After a RANDOM patch,
+  stepping continues from the last preset you loaded.
 - **Playing it:** the on-screen touch plate (with pressure), the computer keyboard, and Web MIDI (notes, CC1
   pressure, clock, start and stop).
 
@@ -92,9 +104,16 @@ node tests/render-presets.js 8 --random 40
 node tests/browser-smoke.js
 ```
 
+```bash
+node tests/quality.js
+```
+
 `render-presets.js` renders every preset offline through the real DSP engine. With `--random 40` it also renders
 40 random patches and a mutation of each. It fails on NaN, on any sample
 above the ceiling, on silence, on DC offset, on a pinned limiter, or on slow rendering.
+
+`quality.js` measures aliasing (energy off the harmonic series on bright test tones) and the true peak of every
+preset; run it with `SR=96000` to measure the HQ mode.
 
 `browser-smoke.js` drives headless Chromium with Playwright. It powers on, cycles every preset, drag-patches a
 cable (with auto-scroll), turns a knob, edits the SQNCR, saves and exports a preset, records 2 s, and checks

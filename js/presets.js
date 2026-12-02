@@ -1034,7 +1034,7 @@
         'lpg.m1': 1, 'lpg.r1': 0.3, 'lpg.m2': 1, 'lpg.r2': 0.3,
         'mix.l1': 0.75, 'mix.l2': 0.7,
         'delay.time': 1.2, 'delay.fb': 0.45, 'delay.mix': 0.3,
-        'verb.size': 0.9, 'verb.decay': 0.75, 'verb.mix': 0.45, 'out.level': 0.8
+        'verb.size': 0.9, 'verb.decay': 0.75, 'verb.mix': 0.45, 'out.level': 0.98
       },
       c: [['func1.env', 'lpg.cv1'], ['func1.env', 'cplx.timb'], ['cplx.out', 'lpg.in1'], ['func2.env', 'lpg.cv2'], ['func2.env', 'fmv.idx'], ['fmv.out', 'lpg.in2'],
         ['lpg.out1', 'mix.in1'], ['lpg.out2', 'mix.in2'], ['mix.out', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
@@ -1432,7 +1432,7 @@
         'lfo1.rate': 0.05, 'lfo1.wave': 3,
         'lpg.o1': 0.25, 'lpg.a1': 0.45, 'lpg.m1': 1,
         'delay.time': 1.7, 'delay.fb': 1.04, 'delay.tone': 0.35, 'delay.wow': 0.45, 'delay.mix': 0.55,
-        'verb.size': 1, 'verb.decay': 0.9, 'verb.damp': 0.6, 'verb.mix': 0.55, 'out.level': 1.19
+        'verb.size': 1, 'verb.decay': 0.9, 'verb.damp': 0.6, 'verb.mix': 0.55, 'out.level': 1.62
       },
       c: [['lfo1.uni', 'cplx.timb'], ['lfo1.uni', 'lpg.cv1'], ['cplx.out', 'lpg.in1'], ['lpg.out1', 'delay.in'],
         ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
