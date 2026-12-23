@@ -52,6 +52,7 @@ function MASTER_DSP() {
     return 0;
   }
 
+
   function mtof(n) { return 440 * Math.pow(2, (n - 69) / 12); }
   function ms(x) { return x * 0.001 * SR; }
   function tc(seconds) { return 1 - Math.exp(-1 / Math.max(1, seconds * SR)); } // one-pole coef
@@ -425,7 +426,8 @@ function MASTER_DSP() {
     b[O.bar] = tm[3] > 0 ? 1 : 0; b[O.rst] = tm[4] > 0 ? 1 : 0;
     for (var i = 0; i < 5; i++) if (tm[i] > 0) tm[i]--;
   };
-  Clock.prototype.report = function () { return { q: this.b[this.O.q], step: this.last }; };
+  // report() objects are created once and updated in place (no per-report allocation in the audio thread)
+  Clock.prototype.report = function () { var r = this.rep || (this.rep = { q: 0, step: 0 }); r.q = this.b[this.O.q]; r.step = this.last; return r; };
 
   // ─────────────────────────────── SQNCR ───────────────────────────────
   // 6 instruments × 8 patterns × 64 steps × 4 substeps. Per step: substep
@@ -584,10 +586,13 @@ function MASTER_DSP() {
     b[O.any] = any;
   };
   Sqncr.prototype.report = function () {
-    var r = { cur: Array.from(this.cur), pat: this.curPat };
-    if (this.edits.length) { r.edits = this.edits; this.edits = []; }
+    var r = this.rep || (this.rep = { cur: [0, 0, 0, 0, 0, 0], pat: 0, edits: null });
+    for (var i = 0; i < 6; i++) r.cur[i] = this.cur[i];
+    r.pat = this.curPat;
+    if (this.edits.length) { r.edits = this.edits; this.edits = []; } else r.edits = null; // edits only while recording
     return r;
   };
+
 
   // ─────────────────────────────── TOUCH PLATE ───────────────────────────────
   // Shared note buffer with last-note priority (MIDInoteBuffer::addNoteToBuffer)
@@ -622,7 +627,12 @@ function MASTER_DSP() {
     b[O.vel] = this.velo;
     b[O.pos] = this.pos;
   };
-  Touch.prototype.report = function () { return { n: this.notes[0] === undefined ? -1 : this.notes[0], held: this.notes.slice(0, 16) }; };
+  Touch.prototype.report = function () {
+    var r = this.rep || (this.rep = { n: -1, held: [] }), h = r.held, k = Math.min(16, this.notes.length);
+    r.n = this.notes[0] === undefined ? -1 : this.notes[0];
+    h.length = k; for (var i = 0; i < k; i++) h[i] = this.notes[i];
+    return r;
+  };
 
   // ─────────────────────────────── ARP ───────────────────────────────
   // Arpeggiator.cpp: notes kept in insertion order; UP/DOWN/UP_DOWN walk that
@@ -702,7 +712,12 @@ function MASTER_DSP() {
     if (this.gateT > 0) this.gateT--;
     if (this.trigT > 0) this.trigT--;
   };
-  Arp.prototype.report = function () { return { notes: this.notes.slice(), note: this.gateT > 0 ? this.note : -1 }; };
+  Arp.prototype.report = function () {
+    var r = this.rep || (this.rep = { notes: [], note: -1 }), a = r.notes, k = this.notes.length;
+    a.length = k; for (var i = 0; i < k; i++) a[i] = this.notes[i];
+    r.note = this.gateT > 0 ? this.note : -1;
+    return r;
+  };
 
   // ─────────────────────────────── SEQUENTIAL VOLTAGE SOURCE ───────────────────────────────
 
@@ -774,7 +789,7 @@ function MASTER_DSP() {
     b[O.gate] = this.gateT > 0 ? 1 : 0; b[O.trig] = this.trigT > 0 ? 1 : 0; b[O.eoc] = this.eocT > 0 ? 1 : 0;
     if (this.gateT > 0) this.gateT--; if (this.trigT > 0) this.trigT--; if (this.eocT > 0) this.eocT--;
   };
-  Seq.prototype.report = function () { return { step: this.step }; };
+  Seq.prototype.report = function () { var r = this.rep || (this.rep = { step: 0 }); r.step = this.step; return r; };
 
   // ─────────────────────────────── COMPLEX OSC ───────────────────────────────
   // Modulation oscillator (sine→tri→saw→square, PolyBLEP) cross-modulating a
@@ -1179,7 +1194,7 @@ function MASTER_DSP() {
     b[O.uni] = u; b[O.bi] = u * 2 - 1; b[O.inv] = 1 - u; b[O.sq] = this.ph < 0.5 ? 1 : 0; b[O.eoc] = this.eocT > 0 ? 1 : 0;
     if (this.eocT > 0) this.eocT--;
   };
-  Lfo.prototype.report = function () { return { v: this.b[this.O.uni] }; };
+  Lfo.prototype.report = function () { var r = this.rep || (this.rep = { v: 0 }); r.v = this.b[this.O.uni]; return r; };
 
   // ─────────────────────────────── FUNCTION GENERATOR (expADSR) ───────────────────────────────
 
@@ -1210,7 +1225,7 @@ function MASTER_DSP() {
     b[O.env] = y; b[O.inv] = 1 - y; b[O.eor] = this.eorT > 0 ? 1 : 0; b[O.eoc] = this.eocT > 0 ? 1 : 0;
     if (this.eorT > 0) this.eorT--; if (this.eocT > 0) this.eocT--;
   };
-  Func.prototype.report = function () { return { v: this.env.out }; };
+  Func.prototype.report = function () { var r = this.rep || (this.rep = { v: 0 }); r.v = this.env.out; return r; };
 
   // ─────────────────────────────── UNCERTAINTY (interpolatingBuffer) ───────────────────────────────
 
@@ -1346,7 +1361,7 @@ function MASTER_DSP() {
       b[k === 0 ? O.out1 : O.out2] = y;
     }
   };
-  Lpg.prototype.report = function () { return { v1: this.ch[0].v, v2: this.ch[1].v }; };
+  Lpg.prototype.report = function () { var r = this.rep || (this.rep = { v1: 0, v2: 0 }); r.v1 = this.ch[0].v; r.v2 = this.ch[1].v; return r; };
 
   // ─────────────────────────────── WAVEFOLDER ───────────────────────────────
 
@@ -1841,16 +1856,18 @@ function MASTER_DSP() {
     if (this.repCnt >= this.repEvery) { this.repCnt = 0; this.report(); }
   };
   Engine.prototype.report = function () {
-    var r = { t: 'state', frames: this.frames, mods: {} };
+    // one report object and one scope buffer, reused (postMessage clones them synchronously)
+    var r = this.rep || (this.rep = { t: 'state', frames: 0, mods: null, pkL: 0, pkR: 0, gr: 1, scope: new Float32Array(512), load: 0, active: null });
+    if (this.repOrder !== this.order) { this.repOrder = this.order; r.mods = {}; } // the module set changed
+    r.frames = this.frames;
     for (var i = 0; i < this.order.length; i++) {
       var m = this.order[i], x = m.report();
       if (x) r.mods[m.id] = x;
     }
     var om = this.out;
     r.pkL = om.pkL; r.pkR = om.pkR; r.gr = om.grMin; om.pkL = om.pkR = 0; om.grMin = 1;
-    var sc = new Float32Array(512);
+    var sc = r.scope;
     for (i = 0; i < 512; i++) sc[i] = this.scope[(this.scI + i) & 511];
-    r.scope = sc;
     // Date.now() has 1 ms resolution; summed per block it is unbiased, so average over ~1 s
     var audioMs = this.blocks * 128 / SR * 1000;
     if (audioMs >= 1000 || this.load === undefined) {
