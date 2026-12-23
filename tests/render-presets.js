@@ -48,6 +48,15 @@ let failures = 0;
 const rows = [];
 const presets = MASTER_PRESETS.filter(p => !only || p.name.toLowerCase().includes(only.toLowerCase()));
 
+// C1: unique names (case-insensitive), no maker names anywhere in the preset file
+{
+  const names = MASTER_PRESETS.map(p => p.name.toLowerCase()), dup = names.filter((n, i) => names.indexOf(n) !== i);
+  if (dup.length) { console.log('  !! duplicate preset names: ' + dup.join(', ')); failures++; }
+  if (/bastl|trinity/i.test(fs.readFileSync(path.join(root, 'presets.js'), 'utf8'))) { console.log('  !! presets.js names the original maker'); failures++; }
+}
+// C3: factory presets sit at −16 ± 3 dBFS RMS; these existing ones are knowingly outside (SPEC §7, not recalibrated)
+const LEVEL_EXEMPT = new Set(['Montevideo · Cinta y Ruido ’74', 'Rock Nacional · Sintes ’83', 'Tijuana Cassette Noise ’88', 'LPG Marimba · play me',
+  'Harmonic Ladder', 'POLY · Electric Piano · play me', 'Feedback Cathedral', 'Crackle Field', 'Geiger Counter', 'Insect Swarm', 'Rain on Corrugated Roof']);
 // validate preset keys
 for (const pr of presets) {
   for (const k of Object.keys(pr.p || {})) {
@@ -58,7 +67,7 @@ for (const pr of presets) {
   for (const c of pr.c || []) if (!MasterPatch.validCable(c)) { console.log(`  !! ${pr.name}: bad cable ${c}`); failures++; }
 }
 
-const items = presets.map(p => ({ name: p.name, keys: p.keys, st: MasterPatch.fromPreset(p) }));
+const items = presets.map(p => ({ name: p.name, keys: p.keys, factory: true, st: MasterPatch.fromPreset(p) }));
 for (let i = 1; i <= nRandom; i++) {
   const st = MasterPatch.randomize(i);
   items.push({ name: st.name, keys: true, st });
@@ -118,6 +127,17 @@ for (const pr of items) {
   if (silentBlocks / blocks > 0.5) problems.push(`mostly silent (${silentBlocks}/${blocks} blocks)`);
   if (errs.length) problems.push(`engine: ${errs.map(e => e.t + ' ' + (e.msg || '')).join('; ')}`);
   if (rtf > 0.35) problems.push(`slow rtf ${rtf.toFixed(3)}`);
+  if (pr.factory && rtf > 0.30) { // A4: best of 3 — timing on a shared machine is noisy
+    let best = rtf;
+    for (let k = 0; k < 2 && best > 0.30; k++) {
+      const e2 = new Engine({ postMessage() { } }); e2.msg(MasterPatch.toMessage(st));
+      const t1 = process.hrtime.bigint();
+      for (let pos = 0; pos < total; pos += B) e2.render(bl, br);
+      best = Math.min(best, Number(process.hrtime.bigint() - t1) / 1e6 / (seconds * 1000));
+    }
+    if (best > 0.30) problems.push(`factory rtf ${best.toFixed(3)} > 0.30 (best of 3)`);
+  }
+  if (pr.factory && !LEVEL_EXEMPT.has(pr.name) && Math.abs(rmsDb + 16) > 3) problems.push(`level ${rmsDb.toFixed(1)} dB outside −16 ± 3`);
   if (problems.length) failures++;
   const active = eng.active.length;
   rows.push({ name: pr.name, peak: peak.toFixed(3), rms: rmsDb.toFixed(1), pinned: (100 * pinned / (n / 2)).toFixed(2) + '%', rtf: rtf.toFixed(3), mods: active, ok: problems.length ? 'FAIL ' + problems.join(', ') : 'ok' });

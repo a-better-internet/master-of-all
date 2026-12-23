@@ -117,7 +117,7 @@ let fails = 0;
 console.log(`ALIASING @ ${SR} Hz (energy off the harmonic series, lower is cleaner)`);
 for (const [name, f0, st, notes, thr] of tests) {
   const { L } = render(st, 2, notes);
-  const a = aliasDb(L, f0), bad = thr !== null && thr !== undefined && a > thr;
+  const a = aliasDb(L, f0), bad = thr !== null && thr !== undefined && !(a <= thr); // NaN (silent/broken render) fails too
   if (bad) fails++;
   console.log('  ' + name.padEnd(44) + a.toFixed(1).padStart(7) + ' dB' + (thr ? '   (≤ ' + thr + ')' : '') + (bad ? '   FAIL' : ''));
 }
@@ -128,14 +128,14 @@ let worst = 0, worstName = '', over = 0;
 for (const pr of MASTER_PRESETS) {
   const { L, R } = render(MasterPatch.fromPreset(pr), 6, pr.keys ? [60, 64, 67] : null);
   const tp = Math.max(truePeak(L), truePeak(R));
-  if (tp > 0.944) over++;
+  if (!(tp <= 0.944)) over++; // NaN fails
   if (tp > worst) { worst = tp; worstName = pr.name; }
 }
 // random patches too (SPEC A2)
 let rOver = 0, rWorst = 0;
 for (let i = 1; i <= 40; i++) {
   const { L, R } = render(MasterPatch.randomize(i), 4, [60, 64, 67]);
-  const tp = Math.max(truePeak(L), truePeak(R)); if (tp > 0.944) rOver++; if (tp > rWorst) rWorst = tp;
+  const tp = Math.max(truePeak(L), truePeak(R)); if (!(tp <= 0.944)) rOver++; if (tp > rWorst) rWorst = tp;
 }
 console.log(`  worst true peak ${db(worst)} dBTP (${worstName}); presets above −0.5 dBTP: ${over}/${MASTER_PRESETS.length}`);
 console.log(`  40 random patches: worst ${db(rWorst)} dBTP; above −0.5 dBTP: ${rOver}/40`);

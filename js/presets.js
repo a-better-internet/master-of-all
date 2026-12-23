@@ -867,7 +867,7 @@
         ['cplx.sine', 'lpg.in2'], ['lpg.out1', 'mix.in1'], ['lpg.out2', 'mix.in2'], ['mix.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
     },
     {
-      name: 'Paraskevaídis · Magma', cat: LATIN,
+      name: 'Paraskevaídis · Montevideo Austera', cat: LATIN,
       notes: 'Montevideo austerity: a stubborn three-note semitone cell struck on a dense, beating FM cluster over an unchanging drum pulse. No reverb, no relief.',
       p: {
         'clock.bpm': 88, 'clock.mult': 1,
@@ -918,7 +918,7 @@
         ['lpg.out1', 'mix.in1'], ['drum.kick', 'mix.in2'], ['mix.out', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
     },
     {
-      name: 'Valcárcel · Invención Electrónica', cat: LATIN,
+      name: 'Valcárcel · Laboratorio Lima', cat: LATIN,
       notes: 'Peruvian studio invention: an oscillator sweeping up and down under a cycling envelope, answered by bursts of noise struck at random.',
       p: {
         'clock.bpm': 100,

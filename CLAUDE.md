@@ -54,9 +54,15 @@ node tests/browser-smoke.js
 node tests/quality.js
 ```
 
+```bash
+node tests/audit.js
+```
+
 - render: no NaN, no sample above the ceiling, audible, no DC, CPU real-time factor < 0.35 per preset.
 - quality: aliasing ≤ −85 dB for folded/FM test tones at 48 kHz; every preset's true peak ≤ −0.5 dBTP.
 - browser: no console errors; every preset audible; patching, knobs, sequencer, save/export, recording work.
+- audit: denormal tails, NaN fuzz, zipper, preset-switch clicks/gap, bit-exact recording, normals.
+- change report for DSP work: `node tests/compare.js --ref <old dsp.js> --ref-presets <old presets.js>` (A12).
 
 ## Visual rules
 

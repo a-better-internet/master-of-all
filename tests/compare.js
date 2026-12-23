@@ -1,6 +1,8 @@
 /*
  * Per-preset change report between two DSP engines (SPEC A12).
- * Usage: node tests/compare.js --ref <path/to/old/dsp.js> [seconds] [--md out.md]
+ * Usage: node tests/compare.js --ref <path/to/old/dsp.js> [--ref-presets <old presets.js>] [seconds] [--md out.md]
+ *   With --ref-presets the reference side renders the OLD definition of each preset (matched by name),
+ *   so preset edits show up too; presets that did not exist before are skipped.
  *   e.g. git show 150ede8:js/dsp.js > /tmp/dsp_v1.js && node tests/compare.js --ref /tmp/dsp_v1.js
  * For each factory preset: RMS change (dB) and a long-term spectral distance: the RMS difference of the
  * two 1/3-octave band spectra (50 Hz – 16 kHz), in dB. Lists the most-changed presets as a listen list.
@@ -12,6 +14,7 @@ const refPath = args[args.indexOf('--ref') + 1];
 if (!args.includes('--ref') || !fs.existsSync(refPath)) { console.error('usage: node tests/compare.js --ref <old dsp.js>'); process.exit(2); }
 const seconds = +(args.find(a => /^\d+(\.\d+)?$/.test(a)) || 6);
 const mdOut = args.includes('--md') ? args[args.indexOf('--md') + 1] : null;
+const refPresetsPath = args.includes('--ref-presets') ? args[args.indexOf('--ref-presets') + 1] : null;
 const SR = 48000;
 globalThis.sampleRate = SR;
 const root = path.join(__dirname, '..', 'js');
@@ -20,6 +23,8 @@ for (const f of ['specs.js', 'patch.js', 'presets.js']) vm.runInThisContext(fs.r
 // so both engines see identical random sequences (one shared build would carry state across presets)
 const NEW = require(path.join(root, 'dsp.js')), OLD = require(path.resolve(refPath));
 
+let OLD_PRESETS = null;
+if (refPresetsPath) { const ctx = vm.createContext({}); vm.runInContext(fs.readFileSync(refPresetsPath, 'utf8'), ctx); OLD_PRESETS = {}; ctx.MASTER_PRESETS.forEach(p => { OLD_PRESETS[p.name] = p; }); }
 function render(DSP, pr) {
   const e = new (DSP().Engine)({ postMessage() { } });
   e.msg(MasterPatch.toMessage(MasterPatch.fromPreset(pr)));
@@ -67,7 +72,9 @@ const rmsDb = x => { let s = 0; for (let i = Math.round(0.3 * SR); i < x.length;
 
 const rows = [];
 for (const pr of MASTER_PRESETS) {
-  const a = render(OLD, pr), b = render(NEW, pr);
+  const oldPr = OLD_PRESETS ? OLD_PRESETS[pr.name] : pr;
+  if (!oldPr) continue;
+  const a = render(OLD, oldPr), b = render(NEW, pr);
   const sa = bandSpectrum(a), sb = bandSpectrum(b), floor = Math.max(...sa) - 60;
   let d2 = 0, n = 0;
   for (let i = 0; i < sa.length; i++) if (sa[i] > floor || sb[i] > floor) { const d = Math.max(sb[i], floor) - Math.max(sa[i], floor); d2 += d * d; n++; }
@@ -83,6 +90,6 @@ for (const r of rows) out += r.name.padEnd(42) + r.drms.toFixed(2).padStart(9) +
 console.log(out);
 if (mdOut) {
   let md = `| Preset | ΔRMS (dB) | Spectral distance (dB) |\n|---|---|---|\n`;
-  for (const r of rows.slice(0, 15)) md += `| ${r.name} | ${r.drms.toFixed(2)} | ${r.lsd.toFixed(2)} |\n`;
+  for (const r of rows) md += `| ${r.name} | ${r.drms.toFixed(2)} | ${r.lsd.toFixed(2)} |\n`;
   fs.writeFileSync(mdOut, md);
 }

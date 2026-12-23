@@ -1,6 +1,6 @@
 # SPEC — MASTER · OF · ALL
 
-Living spec. Read before any work; update after any work (CLAUDE.md). Status of this round: **approved 2026-12-23 with default answers; building**. Last updated 2026-12-23.
+Living spec. Read before any work; update after any work (CLAUDE.md). Status of this round: **done 2026-12-23** (built, reviewed, reviewer findings fixed; see §6 round log, §7). Last updated 2026-12-23.
 
 ## 1. Goals and non-goals
 
@@ -67,9 +67,9 @@ Living spec. Read before any work; update after any work (CLAUDE.md). Status of 
 | D11 | v1 | ← → ↑ ↓ step presets in menu order; after RANDOM stepping continues from the last loaded preset; readout "n/100" | User request |
 | D12 | v1 | v1 kept on `claude/admiring-archimedes-40b5cb` (never rewritten); new work on `claude/agent-workflow` | User request: keep the current version on record |
 | D13 | 2026-12-23 | Adopt the agent workflow: SPEC.md as living record, spec critique, single builder, reviewer subagent, screenshots for UI changes | User's workflow brief |
-| D14 | 2026-12-23 | *Proposed:* preset refs use the preset **name** (names are unique, C1) instead of the array index: `f:<name>` / `u:<name>`; old `f:<index>` session refs are migrated by the session's saved patch name | Index refs break whenever presets are inserted — the cause of (b) and a risk for (c). Names avoid slug collisions from "·", "’" and accents |
-| D15 | 2026-12-23 | *Proposed:* quality.js gets thresholds and exits non-zero on failure | "Optimized" must be measurable and enforced |
-| D16 | 2026-12-23 | *Proposed:* each DSP fix is its own commit; v1 stays on `claude/admiring-archimedes-40b5cb` as the rollback point | Any audible change can be reverted on its own |
+| D14 | 2026-12-23 | preset refs use the preset **name** (names are unique, C1) instead of the array index: `f:<name>` / `u:<name>`; old `f:<index>` session refs are migrated by the session's saved patch name | Index refs break whenever presets are inserted — the cause of (b) and a risk for (c). Names avoid slug collisions from "·", "’" and accents |
+| D15 | 2026-12-23 | quality.js gets thresholds and exits non-zero on failure | "Optimized" must be measurable and enforced |
+| D16 | 2026-12-23 | each DSP fix is its own commit; v1 stays on `claude/admiring-archimedes-40b5cb` as the rollback point | Any audible change can be reverted on its own |
 
 ## 4. This round: work items
 
@@ -208,12 +208,85 @@ before/after Playwright screenshots. Update this file after every round.
 - 2026-12-23 — Draft by spec subagent; critique by a second subagent (findings: unmeasurable/contradictory A4,
   A5, A8, A9, A1 tones; A3 vs recalibration; C4 already failing on *Init · Keys Voice*; name refs instead of
   slugs; missing `lastRef` on restore; covered Latin scenes; runtime budget). All incorporated above.
-  **Status: awaiting user approval.**
+  Status then: awaiting user approval.
 - 2026-12-23 — **User approved the spec with all default answers** (§5: 13/4/4/4 split; composers/scenes/
   cities/years, no band names; all (b) fixes, Chromium + manual checklist; no recalibration of existing presets;
-  timbre/CPU trade-off accepted with a change list; non-Latin presets show off under-used features). Building.
+  timbre/CPU trade-off accepted with a change list; non-Latin presets show off under-used features).
+- 2026-12-23 — Built (single builder). Reviewer subagent found 8 bugs (duplicate user names trap ◀/▶; FILTER
+  latency at DRIVE 0; edited session lost its selection on reload; DEL then ▶ skipped one; numeric user names read
+  as old refs; Self-Cycling Functions not restarted after PANIC; a broken user preset trapped ◀/▶; Space/Enter
+  blocked for keyboard users) and overstated claims (A5, A12, A1 @96k, A8 wording, CPU method, missing tests). All
+  fixed or corrected above. Known, not changed: older Latin titles that are also real work titles (e.g. *Creación de
+  la Tierra*, *Cromoplastofonia*, *Intensidad y Altura*) — renaming would break saved sessions and is the user's call.
 
-## 7. Audit results and per-preset notes
+## 7. Audit results and per-preset notes (round 2026-12-23)
 
-*(Filled in by the builder: findings, before/after measurements, per-preset change report and listen list,
-sparse-preset list, new presets with the feature each one covers.)*
+### Findings and fixes (modules with a finding only; one commit each, D16)
+| Module / area | Finding | Fix | Before → after | Commit |
+|---|---|---|---|---|
+| MOD OSC (COMPLEX OSC) | 2-point PolyBLEP square/saw left aliasing | 4-point (cubic B-spline) PolyBLEP | −75.4 → −93.3 dB | af320ef |
+| POLY | 2-point BLEP; filter + `tanh3` ran *after* the 2× decimator; `pow`/`mtof` per voice per sample | 4-point BLEP; filter and saturation inside the 2× section; hoisted math | saw −53.5 → −89.0 dB; factory median CPU 0.146 → 0.119 × RT | af320ef |
+| DRUM hats / cowbell | (tried 4-point BLEP in af320ef) | **reverted to 2-point**: at the base rate the 4-point form rolls the top end off (≈ −2.6 dB at 10 kHz) — reviewer finding | unchanged from v1 | reviewer-fix commit |
+| FILTER | DRIVE `tanh3` at 1× | shaper at 4×. First version added 36 samples of latency even at DRIVE 0 (combed dry + filtered mixes, e.g. Xorshift Choir — reviewer finding); now DRIVE 0 has no latency and the 4× path crossfades in over 10 ms when DRIVE rises | −57.2 → −93.8 dB | 32883c1 + reviewer fix |
+| Engine report (24 Hz) / CLOCK | new state object, scope array and per-module objects every report; CLOCK built `[1,2,4,8]` every sample (reviewer) | report objects reused; `MULTS` table hoisted | — | 88827dc + reviewer fix |
+| OUTPUT / preset change | exponential fade swapped at 0.002 (not 0) | raised-cosine 28 ms fade to exactly 0; swap after the look-ahead line is empty | silent gap 48 → 29 ms | 60e23fe |
+| App: ◀/▶ | index refs went stale across builds; no `lastRef` after reload | name refs + migration, see (b) | — | cae826f |
+| Engine reset | PANIC / NaN guard left self-started patches (Self-Cycling Functions) silent (reviewer) | `resetAll` re-sends the CLOCK reset pulse | — | reviewer fix |
+
+Checked, no finding: denormals (A6 tail 0.80× active CPU), NaN safety (A7: 300 extreme seeds, 0 bad, guard
+catches injected NaN), zipper (A8), normals (A11), recording (A10 bit-exact; 24-bit error −144.5 dBFS = TPDF
+theory), RING at 2× (−88.6 dB), DRUM kick/tom drive (sub-2 kHz content, left at 1×). Exempt by design: LO-FI, DIGI
+noise, audio-rate 8-bit LFOs.
+
+### Acceptance results
+- A1 aliasing @48 kHz (all ≤ −85): CPLX folded −90.1, TZFM −88.8, FOLD −90.0, MONO FM −91.0, MOD OSC square
+  −93.3, POLY saw −89.0 (spec asked ≤ −70; met the −85 bar), RING −88.6, FILTER drive −93.8. @96 kHz: −88.7, −90.8,
+  −88.9, −88.5, −96.5, −87.6, −88.6, −98.8. `quality.js` exits 1 on failure, including silent/NaN renders.
+- A2 true peak: worst factory −0.58 dBTP (*SQNCR · Song Mode*, a new preset; the 100 older ones −0.91), worst of 40
+  random −0.86 dBTP; 0 above −0.5.
+- A3 new presets: all 25 within −16 ± 3 dBFS. Existing presets outside ±3 dB (report only, not recalibrated per
+  Q4): Montevideo · Cinta y Ruido −22.5, Rock Nacional −20.4, Tijuana Cassette Noise −20.4, LPG Marimba −12.6,
+  Harmonic Ladder −12.5, POLY Electric Piano −20.9, Feedback Cathedral −29.1, Crackle Field −24.2, Geiger
+  Counter −20.1, Insect Swarm −21.5, Rain on Corrugated Roof −23.4 (11, was 13: two moved inside).
+- A4 CPU (`render-presets.js 8 --random 20`, 125 presets): factory median 0.163, max 0.282 (budget 0.30, best of 3); random
+  max 0.280 (budget 0.35) × real time, one core. Single-run figures vary ±20 % on this machine (an earlier run of the
+  same code gave median 0.119 / max 0.23), so the budgets, not small deltas, are the gate.
+- A5 corrected after review: the report path and CLOCK no longer allocate. Remaining audio-thread allocations,
+  all per event, none per sample: the record hand-off (`slice` + new 8192-frame buffers, required for transfer),
+  ARP SORT (`slice().sort()` once per clock in SORT mode) and the SQNCR edit list while live-recording.
+- A6–A11: `node tests/audit.js` PASS (A6 best of 3). A7 now pushes every knob, switch and selector to an extreme.
+  A8 is measured against the steady state after the jump (not a 12 ms ramp reference, as first written) on 9
+  level/mix/gain controls. A9 "gap" = time with fade gain < 0.5 (proxy for silence).
+- A12 vs v1 engine **and v1 preset definitions** (`tests/compare.js --ref … --ref-presets …`, 6 s; full table in
+  `docs/a12-change-report.md`): median spectral distance 0.30 dB. Two presets moved > 1 dB in RMS: *Del Mónaco*
+  +1.2 dB (deliberate `lpg.o1` 0.1 so it is never silent) and *Russek · Concreta DF* +1.9 dB over 6 s — a chaotic
+  feedback patch whose two renders alternate above and below each other and average within 0.2 dB over 24 s.
+  **Listen list** (largest spectral change): Del Mónaco 3.6 dB, Bongos · Five Against Seven 2.6, LPG Marimba 2.3,
+  Metal Rain 1.8, Russek 1.8, Andes Cósmicos 1.7, Timbre Lead 1.7.
+- B1–B5: `browser-smoke.js` PASS (Chromium), plus: Space really toggles run, Enter taps; a mouse-focused rack button
+  is not re-triggered by Space; Tab to ▶ + Enter steps (keyboard access kept); DEL then ▶; reloading an edited
+  preset keeps it selected. Browser DSP load at 44.1 kHz 22.7 % (< 35 %), 96 kHz HQ 38 %. B6: manual checklist below.
+- C1–C6: 125 presets; `render-presets.js` now fails on duplicate names, maker names and factory presets outside
+  −16 ± 3 dB (11 existing ones exempt, listed in A3); keys presets named "· play me"; all audible. Latin notes are
+  shown as "Homage · …" in the info line. Two new titles were renamed because they echoed real work titles
+  (Paraskevaídis *Magma* → *Montevideo Austera*, Valcárcel *Invención* → *Laboratorio Lima*).
+
+### New presets and the feature each covers (C5)
+- West Coast: Follower-Folded Bass (SLEW follower → fold CV, `fold.sym`); Velocity Plate · play me (`touch.vel`,
+  `touch.pos`); Self-Cycling Functions (FUNC EOR/EOC chaining); Key-Changing Sequence (`seq.trans`).
+- Digital Machines: SQNCR · Song Mode (4 patterns via `sqncr.pat`); MONO FM Velocity Keys · play me
+  (`touch.vel`); LFO 2 · XOR Organ (`lfo2.xor` under CV, `lfo2.rate` V/oct); POLY · Wide Shimmer · play me
+  (`poly.trans`, `mix.inv`).
+- Noise & Experimental: Crackle-Following Wind (SLEW follower); Random Stutter Glitch (`sqncr.loop` under CV);
+  Rubber Clock (`clock.ext`); Generative Metal Kit (drum triggers from LFO/RAND/SEQ, `drum.pitch`).
+- Latin (sound first): Orellana · Útiles Sonoros, Maiguashca · Espectros, Paraskevaídis · Montevideo Austera, Aponte-Ledée ·
+  San Juan Vanguardia, Villalpando · La Paz Electrónica, Valcárcel · Laboratorio Lima, Quintanar · Laboratorio
+  1970, LIPM · Recoleta ’86, Mendes · Música Nova Santos, São Paulo EBM ’88, Santiago Synth-Pop ’85, Lanza · Buenos
+  Aires–Montreal, Estrada · Continuo Microtonal.
+- Deviations from §4(c): Aharonián was replaced by Lanza and Estrada (one Uruguay preset is enough next to the
+  existing Montevideo one); `delay.freeze` is not used — a preset that starts frozen holds an empty loop.
+
+### B6 manual checklist (Firefox / Safari)
+1. Click ▶ ten times: the readout goes up by exactly ten. 2. Click ▶ once, then press Space and Enter: the preset
+does not change. 3. Hold → for two seconds: one step. 4. Reload the page: the same preset is shown in the menu and
+in the info line, and ▶ continues from it. 5. On a phone, tap ▶ quickly: no zoom, one step per tap.
