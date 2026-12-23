@@ -1,0 +1,217 @@
+# SPEC — MASTER · OF · ALL
+
+Living spec. Read before any work; update after any work (CLAUDE.md). Status of this round: **draft, awaiting
+user approval** (see §5). Last updated 2026-12-23.
+
+## 1. Goals and non-goals
+
+**Goals (product)**
+- A browser modular synth that opens from `index.html` (`file://` or any static host) with nothing to install.
+- West-coast character: complex oscillator, wavefolder, vactrol LPGs, function generators, uncertainty, all
+  fully patchable with useful normalled connections.
+- Studio-clean signal chain: no dropouts, no clipping (also after MP3/AAC encoding), no zipper noise, no clicks
+  on preset change, aliasing inaudible except where it is the point (LO-FI, DIGI noise, 8-bit LFOs).
+- A large, curated, level-matched preset library, with a Latin American 70s/80s electronic/noise bank as homages.
+- Keep and share work: user presets, JSON export/import, 24-bit / 32-bit float WAV recording.
+- Every change is verified by automated tests (offline render, objective quality, headless browser).
+
+**Non-goals**
+- Dynamic module adding/removing, multiple instances of a module, or a custom-panel editor.
+- Recreating specific recordings or naming the original library's maker anywhere user-facing.
+- Sample playback, DAW/plugin hosting, cloud accounts or server-side storage.
+- A build step, bundler or runtime dependency.
+
+## 2. Current state (measured 2026-12-23 on `claude/agent-workflow`, commit `150ede8`)
+
+- **26 modules** (`js/specs.js`): CLOCK, SQNCR, TOUCH, ARP, SEQ, CPLX, FMV, POLY, DRUM, NOISE, LFO 1/2,
+  FUNC 1/2, RAND, SLEW, UTIL, LPG, FOLD, FILT, RING, MIX, BITS, DELAY, VERB, OUT.
+- **100 presets**, banks contiguous in `js/presets.js`: Latin Noise 70s/80s 45 (idx 0–44), West Coast 20
+  (45–64), Digital Machines 19 (65–83), Noise & Experimental 16 (84–99). 8 are `keys` (play-me) presets.
+  Names unique.
+- **Feature coverage gaps in presets:** least used modules SLEW (3 presets), TOUCH (6), FOLD (8), POLY (8),
+  UTIL (10). Never patched: e.g. `clock.rst/ext`, `touch.vel/pos`, `arp.trans/gate`, `seq.eoc/trans`,
+  `func*.eoc/eor/time`, `drum.snare/t1–t4` inputs, `lfo2.xor/rate`, `mix.inv`, `poly.gate`. Never set:
+  `fold.sym`, `delay.freeze`, `poly.trans`, `cplx.fine`, `lfo2.res/xor/thres`, SQNCR momentary/loop/pattern.
+  Only 1 preset uses multiple SQNCR patterns, 2 use GATE-mode tracks.
+- **Tests** (all pass):
+  - `node tests/render-presets.js 8 --random 20` → 140 patches, 0 failures. Factory RMS median −16.0 dBFS,
+    min −28.7 (Feedback Cathedral), max −12.5; **13/100 outside −16 ± 3 dB**. Peak max 0.881 (ceiling 0.944).
+    CPU real-time factor (node, 1 core) factory median 0.146 / max 0.23; random max 0.258.
+  - `node tests/quality.js` → aliasing @48 kHz: CPLX folded −90.1, CPLX TZFM −88.8, FOLD −90.0,
+    MONO FM −91.0, **MOD OSC square −75.4, POLY saw −53.5** dB. True peak worst −0.77 dBTP (Crackle Field),
+    0/100 above −0.5 dBTP. **Note: quality.js only prints; it never exits non-zero.**
+  - `node tests/browser-smoke.js` → passed (Chromium headless): every preset audible, arrow keys step in menu
+    order incl. after RANDOM, patch/knob/SQNCR/save/export/record checks, DSP load 41.8 % of budget at 96 kHz
+    (software audio). It does **not** test ◀/▶ clicks, focus, Space/Enter, key auto-repeat or session restore.
+- **Preset refs are array indices** (`'f:<i>'`, `'u:<i>'`, built in `js/app.js` presetList) and the session
+  stores `current` as such a ref; restore (`boot`) never checks it still matches the restored patch. Presets
+  were inserted mid-list in earlier rounds (index 44 was *Crackle Field* → *LPG Marimba* → *Psicodelia Limeña*,
+  confirmed in git), so a session restored from an older build points ◀/▶ at the wrong preset. Also, restore
+  does not set `app.lastRef`, so after reloading a RANDOM/edited session ▶ jumps to preset 1 and ◀ to the last.
+- **Audio-thread allocations** are per block, not per sample: record hand-off buffers every 8192 frames, and the
+  24 Hz report (state object, new 512-sample scope array, per-module report objects, `slice` in TOUCH/ARP).
+
+## 3. Decision log
+
+| # | Date | Decision | Reason |
+|---|---|---|---|
+| D1 | v1 | Whole rack evaluated per-sample in one AudioWorklet, topological order, 1-sample delay only inside feedback loops; modules not reaching OUTPUT are skipped | No dropouts, sample-accurate cross-modulation, low CPU |
+| D2 | v1 | Fixed 26-module rack, fully patchable, west-coast normalled connections | Predictable CPU and UI; normals make every module useful unpatched |
+| D3 | v1 | Signals: audio ±1, CV 0–1 / ±1, pitch 1.0/oct (0 = middle C), gates high > 0.4, amplitude = velocity | One convention lets any output feed any input |
+| D4 | v1 | Halfband FIR oversampling: CPLX, FOLD, MONO FM at 4×; POLY, RING at 2× | Aliasing on folded/FM tones ≈ −90 dB (was −28…−53) |
+| D5 | v1 | OUTPUT: 4× polyphase true-peak look-ahead limiter at ≈ −1 dBTP, dual release; NaN guard; preset fade-out/in | No clipping even after lossy encoding (9/100 presets were up to +1.8 dBTP) |
+| D6 | v1 | Recording in the audio thread after the limiter: 24-bit TPDF-dithered or 32-bit float WAV at engine rate; optional 96 kHz HQ engine | Bit-exact, sample-accurate takes |
+| D7 | v1 | RANDOM builds always-routed patches; Shift = mutate; in-engine auto-level to ≈ −16 dBFS RMS | Random patches are never silent or too loud |
+| D8 | v1 | No user-facing references to the original library's maker; CC BY-SA credit only in NOTICE.md + header comment | User request; license compliance |
+| D9 | v1 | Latin American presets are homages to techniques/textures, never claims of reproducing recordings | Honesty; respect for the artists |
+| D10 | v1 | Presets calibrated to ≈ −16 dBFS RMS (sparse ≥ −30); 100 presets in 4 banks (45/20/19/16) | Level-matched browsing |
+| D11 | v1 | ← → ↑ ↓ step presets in menu order; after RANDOM stepping continues from the last loaded preset; readout "n/100" | User request |
+| D12 | v1 | v1 kept on `claude/admiring-archimedes-40b5cb` (never rewritten); new work on `claude/agent-workflow` | User request: keep the current version on record |
+| D13 | 2026-12-23 | Adopt the agent workflow: SPEC.md as living record, spec critique, single builder, reviewer subagent, screenshots for UI changes | User's workflow brief |
+| D14 | 2026-12-23 | *Proposed:* preset refs use the preset **name** (names are unique, C1) instead of the array index: `f:<name>` / `u:<name>`; old `f:<index>` session refs are migrated by the session's saved patch name | Index refs break whenever presets are inserted — the cause of (b) and a risk for (c). Names avoid slug collisions from "·", "’" and accents |
+| D15 | 2026-12-23 | *Proposed:* quality.js gets thresholds and exits non-zero on failure | "Optimized" must be measurable and enforced |
+| D16 | 2026-12-23 | *Proposed:* each DSP fix is its own commit; v1 stays on `claude/admiring-archimedes-40b5cb` as the rollback point | Any audible change can be reverted on its own |
+
+## 4. This round: work items
+
+### (a) Signal-chain audit and optimization
+
+**Deliverable:** audit notes in §7 (rows only for modules with a finding), each fix backed by a before/after
+measurement, and a per-preset report of how much each existing preset changed.
+
+**Per-module checklist** (all 26 modules are checked; only findings are written up)
+1. **Band-limiting** — discontinuities and nonlinearities at audio rate are PolyBLEP'd or oversampled. Known
+   suspects: POLY saw (−53.5 dB, 2× + BLEP), MOD OSC square (−75.4 dB), POLY `tanh3` applied *after* the
+   decimator (dsp.js Poly.tick), FILTER drive `tanh3` at 1×, DRUM drive `tanh3` at 1×. Exempt by design
+   (character, §1): LO-FI, DIGI noise, audio-rate 8-bit LFOs.
+2. **Denormals** — every recursive state has a `DN` bias or flush-to-zero.
+3. **Gain staging** — no stage clips before the limiter except designed saturation; DC blockers where DC can arise.
+4. **Smoothing** — continuous params are smoothed; CV paths into gain/cutoff are not stepped.
+5. **NaN/Inf** — extreme params and feedback cannot produce NaN; the guard recovers.
+6. **CPU** — hoist per-sample work that only changes with params (e.g. POLY `Math.pow(2, det/12)` per voice per
+   sample, `SVF.set` when the cutoff input is unpatched).
+
+**Engine-level checklist** — routing order and 1-sample feedback; every `normals` target valid; limiter
+behaviour; preset-change fade; recording chunk boundaries and dither; report-path allocations.
+
+**Acceptance criteria**
+- A1 `tests/quality.js` exits 1 on any failure. Aliasing @48 kHz: CPLX folded / TZFM, FOLD, MONO FM, MOD OSC
+  square ≤ −85 dB; POLY saw ≤ −70 dB; RING (1000 Hz × 1500 Hz, measured on the 500 Hz harmonic grid) ≤ −85 dB.
+  At `SR=96000` the aliasing tests only, same thresholds.
+- A2 True peak ≤ −0.5 dBTP (8× meter) for every factory preset and for 40 random patches.
+- A3 Levels: **new** presets −16 ± 3 dBFS RMS (sparse ones ≥ −30, listed). Existing presets: report only
+  (13/100 sit outside ±3 dB today; not recalibrated unless the user says so, Q4).
+- A4 CPU: best of 3 runs, factory max rtf ≤ 0.30 and random max ≤ 0.35 (`render-presets.js 8 --random 20`);
+  before/after per-preset deltas recorded in §7. Browser DSP load at 48 kHz reported by the smoke test, < 35 %.
+- A5 Allocations: the scope buffer and report objects are reused; the only remaining audio-thread allocation
+  is the 8192-frame record hand-off (transferred buffers must be new). Checked by the reviewer.
+- A6 Denormals: 20 s of silent tail after a note renders at rtf ≤ 1.3 × the active rtf.
+- A7 NaN fuzz: 300 random-patch seeds with every param pushed to min or max → 0 NaN at the output; an injected
+  NaN recovers to finite audio within 50 ms.
+- A8 Zipper: a 0→max jump on each level/mix/gain param under a 1 kHz sine adds < −80 dBFS energy above 12 kHz
+  compared with an ideal 12 ms linear-ramp reference render.
+- A9 Preset switching: switching between consecutive presets adds no click energy inside the fade window
+  beyond a reference fade (≤ +1 dB above 8 kHz), and the silent gap is ≤ 60 ms.
+- A10 Recording: concatenated `rec` chunks equal the rendered output bit-exactly (32-bit float); the 24-bit
+  error RMS is within 1 dB of TPDF theory.
+- A11 Normals: a test asserts every `normals` target in specs.js is a valid output.
+- A12 No unnoticed audible change: per existing preset, RMS change ≤ 1 dB **and** a log-spectral-distance
+  report (listed in §7, with a short listen list of the most-changed presets). All test commands pass.
+- Test runtime: the whole suite (incl. new `tests/audit.js`) finishes in ≤ 10 min on this machine.
+
+### (b) ◀ / ▶ preset stepping must advance exactly one, in menu order
+
+Fixes that do not depend on reproducing the user's case:
+1. **Name refs (D14)** in presetList, step, loadRef, syncSelect, deleteUser, import and the session; session
+   restore validates the ref against the restored patch name, migrates old index refs by name, and sets
+   `app.lastRef`. Rule: ◀/▶ walk the `<select>` option order (including the "My presets" group), never array order.
+2. **No focus side-effects:** header buttons do not take focus on pointer down and blur after click; Space and
+   Enter are handled once by the global handler with `preventDefault` on keydown **and** keyup when the target is
+   a button, so a focused button is never activated by them.
+3. **Key auto-repeat:** arrow keydowns with `e.repeat` do not step (one step per press, decided).
+4. **One step per request:** each click steps from the last *requested* preset (already true; keep and test).
+5. **Touch:** `.btn { touch-action: manipulation }` so fast taps don't double-tap-zoom on phones.
+6. **Stale code:** script tags get a version query (`app.js?v=…`) so a cached old build isn't used.
+
+**Acceptance criteria** (new block in `tests/browser-smoke.js`, Chromium)
+- B1 10 clicks on ▶ at 50 ms intervals advance the UI position by exactly 10 and the engine ends on the 10th
+  preset; 10 on ◀ return to the start; the names visited equal the `<select>` option order incl. wrap-around.
+- B2 After a mouse click on ▶, `document.activeElement` is not the button; Space toggles run/stop and Enter
+  taps tempo, and the preset position is unchanged.
+- B3 Ten `ArrowRight` keydowns with `repeat: true` after one normal press advance exactly 1.
+- B4 With 2 user presets saved, stepping crosses "My presets" ↔ factory correctly; readout shows n/127.
+- B5 Session migration: seed localStorage with an old session (`current: 'f:44'`, patch *Crackle Field*) →
+  after reload the readout shows Crackle Field's position and ▶ loads the preset after it. A reloaded RANDOM
+  session steps from the last preset that was loaded before RANDOM.
+- B6 (optional) Firefox/WebKit only if the user allows the download (Q3); otherwise a manual checklist.
+
+**Compatibility:** user presets and exported JSON store full patch data and are unaffected; only the session's
+`current` ref is migrated.
+
+### (c) 25 new presets (100 → 125)
+
+**Default split** (Q1): Latin Noise 70s/80s +13 (→ 58), West Coast +4 (→ 24), Digital Machines +4 (→ 23),
+Noise & Experimental +4 (→ 20). Appended at the end of each bank (safe with D14).
+
+**New ground — Latin bank** (homage wording, D9; titles name composers, scenes, cities, years — no band names
+unless the user says so, Q2). Not yet in the bank: Guatemala — Joaquín Orellana's *útiles sonoros*; Ecuador —
+Mesías Maiguashca; Uruguay — Graciela Paraskevaídis / Coriún Aharonián minimal electroacoustic; Puerto Rico —
+Rafael Aponte-Ledée; Bolivia — Alberto Villalpando; Peru — Edgar Valcárcel; Mexico — Héctor Quintanar's 1970
+studio; Argentina — LIPM (Recoleta) 80s computer music; Brazil — Santos *Música Nova* (Gilberto Mendes) and
+late-80s São Paulo EBM; Chile — Valparaíso/Santiago 80s synth-pop scene. Already covered, so excluded: Tijuana
+industrial, Mexican techno-pop, Argentine *rock nacional* synths, Paulista post-punk, Montevideo tape music.
+
+**New ground — other banks** (under-used features, §2): SLEW follower driving the folder; TOUCH velocity/position;
+`fold.sym`; `delay.freeze` loops; FUNC EOC/EOR chaining; ARP/SEQ transpose; multi-pattern SQNCR songs and
+momentary patterns; GATE-mode tracks; drum triggers fed from LFO/RAND; LFO 2 XOR under CV; `mix.inv`; at least
+3 new `keys` play-me voices (POLY, MONO FM, COMPLEX OSC).
+
+**Acceptance criteria**
+- C1 Exactly 125 presets; names unique (case-insensitive); each has `cat` and a one-sentence `notes`; Latin
+  notes use homage wording and never name the original library's maker (grep test).
+- C2 `render-presets.js` key/cable validation passes (0 unknown params, 0 bad cables).
+- C3 Each new preset: RMS −16 ± 3 dBFS (sparse ≥ −30, listed), true peak ≤ −0.5 dBTP, limiter pinned < 1 %,
+  rtf ≤ 0.30, not mostly silent.
+- C4 New presets: `keys: true` exactly when they need playing; a non-keys preset is audible with no note input;
+  a keys preset's name ends in "· play me".
+- C5 Non-Latin new presets each use at least one "new ground" feature (listed per preset in §7); Latin presets
+  where it fits.
+- C6 All test commands pass; browser smoke confirms all 125 audible within 1.5 s.
+
+## 5. Open questions for the user (defaults in brackets — reply "approve defaults" to accept all)
+
+1. **Bank split for the 25 presets?** [13 Latin Noise 70s/80s, 4 West Coast, 4 Digital Machines,
+   4 Noise & Experimental]
+2. **Latin titles: may they name bands (e.g. Virus, Mercenárias), or only composers, scenes, cities and years as
+   now?** And any scenes you want or want avoided? [composers/scenes/cities/years only; the §4(c) list]
+3. **Where did the ◀/▶ jump happen?** Browser + OS, mouse/trackpad/touch, one skip or a far jump, and did you have
+   a session or user presets saved from an earlier build? [all six fixes ship anyway; work does not wait for this]
+   May I download Firefox + WebKit (~200 MB) to test there? [no: Chromium plus a manual checklist for you]
+4. **Recalibrate the 13 existing presets that sit outside −16 ± 3 dB?** [no: leave the sounds you like as they
+   are and list them in §7]
+5. **Trade-off:** removing the remaining aliasing on POLY and the MOD OSC square slightly changes the timbre of
+   existing presets that use them and costs CPU on POLY presets (max still ≤ 0.30). OK? [yes, with a list of the
+   presets whose sound changes and a listen list]
+6. **New presets: should each non-Latin one show off an under-used feature, while the Latin homages put sound
+   first?** [yes]
+
+Decided without asking (change any if you disagree): one step per arrow press, holding repeats nothing; keep the
+multi-file app (no single-file build this round); LO-FI, DIGI noise and 8-bit LFO aliasing stay as character.
+
+## 6. Process
+
+Spec drafter → critic (no edits) → **user approves** → single builder → tests → `reviewer` subagent checks
+against these criteria → fixes → report and commit on `claude/agent-workflow` (never touch
+`claude/admiring-archimedes-40b5cb`). One reviewer round; no parallel builders or agent teams. UI changes get
+before/after Playwright screenshots. Update this file after every round.
+
+### Round log
+- 2026-12-23 — Draft by spec subagent; critique by a second subagent (findings: unmeasurable/contradictory A4,
+  A5, A8, A9, A1 tones; A3 vs recalibration; C4 already failing on *Init · Keys Voice*; name refs instead of
+  slugs; missing `lastRef` on restore; covered Latin scenes; runtime budget). All incorporated above.
+  **Status: awaiting user approval.**
+
+## 7. Audit results and per-preset notes
+
+*(Filled in by the builder: findings, before/after measurements, per-preset change report and listen list,
+sparse-preset list, new presets with the feature each one covers.)*
