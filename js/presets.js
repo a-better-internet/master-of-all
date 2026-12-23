@@ -832,6 +832,235 @@
         ['func1.env', 'lpg.cv1'], ['drum.mix', 'mix.in1'], ['lpg.out1', 'mix.in2'], ['mix.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
     },
 
+    {
+      name: 'Orellana · Útiles Sonoros', cat: LATIN,
+      notes: 'Guatemalan invented instruments: marimba-like bars with a metallic FM edge, buzzing like gourd resonators, over struck metal on an uneven cycle.',
+      p: {
+        'clock.bpm': 96, 'clock.mult': 2,
+        'seq.quant': 2, 'seq.range': 2, 'seq.dir': 3,
+        'cplx.pfreq': 261.6, 'cplx.mfreq': 1046.5, 'cplx.mtrack': 1, 'cplx.fm': 0.25, 'cplx.timbre': 0.1,
+        'lpg.m1': 1, 'lpg.v1': 0.35, 'lpg.r1': 0.3,
+        'ring.freq': 31, 'ring.mix': 0.85, 'ring.level': 1,
+        'drum.morph': 0.7, 'drum.bt': 0.6, 'drum.bd': 0.4, 'drum.bl': 0.7, 'drum.kl': 0, 'drum.sl': 0, 'drum.hl': 0, 'drum.cl': 0, 'drum.tl': 0,
+        'mix.l1': 0.85, 'mix.l2': 0.45,
+        'verb.size': 0.6, 'verb.mix': 0.3, 'out.level': 0.67
+      },
+      sq: { b: 'x..x.x....x.x..x.' },
+      c: [['seq.cv', 'cplx.pitch'], ['seq.trig', 'lpg.ping1'], ['cplx.out', 'lpg.in1'], ['lpg.out1', 'ring.a'], ['ring.out', 'mix.in1'], ['drum.bell', 'mix.in2'],
+        ['mix.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Maiguashca · Espectros', cat: LATIN,
+      notes: 'Ecuadorian spectral electronics: an inharmonic FM spectrum ring-modulated against a pure tone, its partials slowly re-tuning, breathing in long cycles.',
+      p: {
+        'fmv.freq': 55, 'fmv.ratio': 1.414, 'fmv.snap': 0, 'fmv.index': 0.9,
+        'lfo1.wave': 3, 'lfo1.rate': 0.07, 'lfo1.smooth': 240,
+        'util.a1': 0.06,
+        'cplx.pfreq': 110,
+        'ring.mix': 0.2, 'ring.level': 1,
+        'func1.atk': 4000, 'func1.dec': 10, 'func1.rel': 5000, 'func1.loop': 1, 'func1.cA': 1,
+        'lpg.m1': 1, 'lpg.r1': 0.3, 'lpg.o2': 0.35, 'lpg.a2': 0, 'lpg.m2': 1,
+        'mix.l1': 0.85, 'mix.l2': 0.5,
+        'verb.size': 0.95, 'verb.decay': 0.85, 'verb.mix': 0.5, 'out.level': 1.54
+      },
+      c: [['lfo1.bi', 'util.in1'], ['util.out1', 'fmv.pitch'], ['fmv.out', 'ring.a'], ['cplx.sine', 'ring.b'], ['ring.out', 'lpg.in1'], ['func1.env', 'lpg.cv1'],
+        ['cplx.sine', 'lpg.in2'], ['lpg.out1', 'mix.in1'], ['lpg.out2', 'mix.in2'], ['mix.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Paraskevaídis · Magma', cat: LATIN,
+      notes: 'Montevideo austerity: a stubborn three-note semitone cell struck on a dense, beating FM cluster over an unchanging drum pulse. No reverb, no relief.',
+      p: {
+        'clock.bpm': 88, 'clock.mult': 1,
+        'seq.steps': 3, 'seq.quant': 1, 'seq.range': 2, 'seq.s1': 0, 'seq.s2': 0.042, 'seq.s3': 0.084,
+        'fmv.freq': 73.4, 'fmv.ratio': 1.06, 'fmv.snap': 0, 'fmv.index': 3, 'fmv.fb': 0.2,
+        'lpg.m1': 1, 'lpg.v1': 0.5, 'lpg.r1': 0.2,
+        'drum.tt': 0.2, 'drum.td': 0.3, 'drum.tl': 0.8, 'drum.kl': 0,
+        'mix.l1': 0.8, 'mix.l2': 0.7,
+        'delay.time': 0.17, 'delay.fb': 0.2, 'delay.mix': 0.15, 'out.level': 0.52
+      },
+      sq: { t: 'x.x.x.x.x.x.x.x.' },
+      c: [['seq.cv', 'fmv.pitch'], ['seq.trig', 'lpg.ping1'], ['fmv.out', 'lpg.in1'], ['lpg.out1', 'mix.in1'], ['drum.mix', 'mix.in2'], ['mix.out', 'delay.in'], ['delay.out', 'out.L']]
+    },
+    {
+      name: 'Aponte-Ledée · San Juan Vanguardia', cat: LATIN,
+      notes: 'Puerto Rican avant-garde: pointillist strikes scattered across an octave, unquantized, over the interlocking hand-drum pulse of plena.',
+      p: {
+        'clock.bpm': 104, 'clock.mult': 2,
+        'rand.chg': 0.9, 'rand.walk': 0.8, 'rand.gprob': 0.5,
+        'cplx.pfreq': 392, 'cplx.mfreq': 1176, 'cplx.mtrack': 1, 'cplx.fm': 0.3, 'cplx.timbre': 0.2,
+        'lpg.m1': 1, 'lpg.v1': 0.15, 'lpg.r1': 0.4,
+        'drum.tt': 0.75, 'drum.td': 0.25, 'drum.tl': 0.8, 'drum.ht': 0.5, 'drum.hd': 0.15, 'drum.hl': 0.45, 'drum.kl': 0.6, 'drum.kt': 0.3,
+        'mix.l1': 0.8, 'mix.l2': 0.7,
+        'delay.time': 0.29, 'delay.fb': 0.35, 'delay.mix': 0.25,
+        'verb.mix': 0.25, 'out.level': 0.74
+      },
+      sq: { t: 'x.xxx.x.x.xxx.x.', h: '..x...x...x...x.', k: 'x.......x.......' },
+      c: [['rand.step', 'cplx.pitch'], ['clock.mult', 'rand.clk'], ['rand.gate', 'lpg.ping1'], ['cplx.out', 'lpg.in1'], ['lpg.out1', 'mix.in1'], ['drum.mix', 'mix.in2'],
+        ['mix.out', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Villalpando · La Paz Electrónica', cat: LATIN,
+      notes: 'Bolivian electronics: an Andean pentatonic line refracted through a ring modulator that follows the melody, answered by itself in a long echo canon.',
+      p: {
+        'clock.bpm': 80, 'clock.mult': 1,
+        'seq.quant': 6, 'seq.range': 1.5, 'seq.div': 2, 'seq.slew': 0.1, 'seq.s1': 0.33, 'seq.s2': 0.5, 'seq.s3': 0.67, 'seq.s4': 0.5, 'seq.s5': 0.39, 'seq.s6': 0.28, 'seq.s7': 0.39, 'seq.s8': 0.17,
+        'cplx.pfreq': 293.7, 'cplx.timbre': 0.05,
+        'ring.freq': 440, 'ring.mix': 0.45, 'ring.level': 1,
+        'func1.atk': 30, 'func1.dec': 500, 'func1.sus': 0.5, 'func1.rel': 600,
+        'lpg.m1': 1, 'lpg.r1': 0.2,
+        'drum.kt': 0.2, 'drum.kd': 0.7, 'drum.kl': 0.7,
+        'mix.l1': 0.8, 'mix.l2': 0.5,
+        'delay.time': 0.75, 'delay.fb': 0.55, 'delay.mix': 0.45,
+        'verb.size': 0.85, 'verb.mix': 0.35, 'out.level': 1.47
+      },
+      sq: { k: 'x.......' },
+      c: [['seq.cv', 'cplx.pitch'], ['seq.cv', 'ring.pitch'], ['seq.gate', 'func1.gate'], ['cplx.sine', 'ring.a'], ['ring.out', 'lpg.in1'], ['func1.env', 'lpg.cv1'],
+        ['lpg.out1', 'mix.in1'], ['drum.kick', 'mix.in2'], ['mix.out', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Valcárcel · Invención Electrónica', cat: LATIN,
+      notes: 'Peruvian studio invention: an oscillator sweeping up and down under a cycling envelope, answered by bursts of noise struck at random.',
+      p: {
+        'clock.bpm': 100,
+        'func1.atk': 1200, 'func1.dec': 10, 'func1.rel': 1800, 'func1.loop': 1, 'func1.cA': 2,
+        'util.a1': 1, 'util.o1': -0.3,
+        'cplx.pfreq': 330, 'cplx.mfreq': 7, 'cplx.fm': 0.1, 'cplx.timbre': 0.3,
+        'lpg.o1': 0.5, 'lpg.a1': 0, 'lpg.m1': 1, 'lpg.r1': 0.3,
+        'rand.gprob': 0.35,
+        'lpg.m2': 1, 'lpg.v2': 0.1, 'lpg.r2': 0.6,
+        'mix.l1': 0.7, 'mix.l2': 0.8,
+        'delay.time': 0.4, 'delay.fb': 0.35, 'delay.mix': 0.25,
+        'verb.size': 0.75, 'verb.mix': 0.35, 'out.level': 1.75
+      },
+      c: [['func1.env', 'util.in1'], ['util.out1', 'cplx.pitch'], ['cplx.out', 'lpg.in1'], ['noise.white', 'lpg.in2'], ['rand.gate', 'lpg.ping2'],
+        ['lpg.out1', 'mix.in1'], ['lpg.out2', 'mix.in2'], ['mix.out', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Quintanar · Laboratorio 1970', cat: LATIN,
+      notes: 'Mexico City’s first electronic music laboratory: square-wave tones through a resonant filter swept by hand, gated and spliced into a tape loop.',
+      p: {
+        'clock.bpm': 92, 'clock.mult': 1,
+        'seq.quant': 1, 'seq.range': 2, 'seq.dir': 3,
+        'cplx.pfreq': 130.8, 'cplx.mfreq': 130.8, 'cplx.mtrack': 1, 'cplx.mshape': 1,
+        'filt.cut': 800, 'filt.res': 0.85, 'filt.amt': 0.7,
+        'lfo1.wave': 1, 'lfo1.rate': 0.2,
+        'func1.atk': 2, 'func1.rel': 300,
+        'lpg.m1': 0, 'lpg.v1': 0.05,
+        'delay.time': 0.61, 'delay.fb': 0.7, 'delay.wow': 0.4, 'delay.tone': 0.45, 'delay.mix': 0.45,
+        'verb.mix': 0.2, 'out.level': 0.68
+      },
+      c: [['seq.cv', 'cplx.pitch'], ['cplx.mod', 'filt.in'], ['lfo1.bi', 'filt.cv'], ['filt.lp', 'lpg.in1'], ['seq.trig', 'func1.trig'], ['func1.env', 'lpg.cv1'],
+        ['lpg.out1', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'LIPM · Recoleta ’86', cat: LATIN,
+      notes: 'Buenos Aires computer music in the mid-80s: crisp digital FM bells and brass picked at random from a chord, through an early 12-bit converter.',
+      p: {
+        'clock.bpm': 100, 'clock.mult': 2,
+        'arp.algo': 4, 'arp.win': 5, 'arp.oct': 2, 'arp.latch': 1, 'arp.gate': 0.5,
+        'fmv.freq': 261.6, 'fmv.ratio': 3.5, 'fmv.index': 2.2,
+        'cplx.pfreq': 261.6, 'cplx.mfreq': 261.6, 'cplx.mtrack': 1, 'cplx.fm': 0.45, 'cplx.timbre': 0.1,
+        'func2.atk': 20, 'func2.rel': 320,
+        'lpg.m1': 1, 'lpg.v1': 0.35, 'lpg.r1': 0.1, 'lpg.m2': 1, 'lpg.r2': 0.2,
+        'mix.l1': 0.75, 'mix.l2': 0.6,
+        'bits.bits': 12, 'bits.rate': 32000, 'bits.mix': 0.6,
+        'delay.time': 0.45, 'delay.fb': 0.35, 'delay.mix': 0.25,
+        'verb.mix': 0.25, 'out.level': 0.61
+      },
+      arp: [50, 57, 60, 62, 65, 69, 72, 74],
+      c: [['arp.pitch', 'fmv.pitch'], ['arp.pitch', 'cplx.pitch'], ['arp.trig', 'lpg.ping1'], ['fmv.out', 'lpg.in1'], ['arp.trig', 'func2.trig'], ['func2.env', 'lpg.cv2'], ['cplx.out', 'lpg.in2'],
+        ['lpg.out1', 'mix.in1'], ['lpg.out2', 'mix.in2'], ['mix.out', 'bits.in'], ['bits.out', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Mendes · Música Nova Santos', cat: LATIN,
+      notes: 'Santos new-music playfulness: a toy square-wave tune rocking back and forth, claps on an 11-step cycle, and sudden bursts of hiss.',
+      p: {
+        'clock.bpm': 120, 'clock.mult': 2,
+        'seq.quant': 2, 'seq.range': 1, 'seq.dir': 2, 'seq.steps': 6,
+        'cplx.pfreq': 523.3, 'cplx.mfreq': 523.3, 'cplx.mtrack': 1, 'cplx.mshape': 1,
+        'func1.atk': 1, 'func1.rel': 90,
+        'lpg.m1': 0, 'lpg.v1': 0,
+        'rand.gprob': 0.2,
+        'lpg.m2': 0, 'lpg.v2': 0.05,
+        'drum.cl': 0.7, 'drum.ct': 0.6, 'drum.kl': 0,
+        'mix.l1': 0.6, 'mix.l2': 0.35, 'mix.l3': 0.7,
+        'delay.time': 0.25, 'delay.fb': 0.2, 'delay.mix': 0.2, 'out.level': 1.24
+      },
+      sq: { c: 'x..x...x.x.' },
+      c: [['seq.cv', 'cplx.pitch'], ['seq.trig', 'func1.trig'], ['func1.env', 'lpg.cv1'], ['cplx.mod', 'lpg.in1'], ['noise.white', 'lpg.in2'], ['rand.gate', 'lpg.cv2'],
+        ['lpg.out1', 'mix.in1'], ['lpg.out2', 'mix.in2'], ['drum.clap', 'mix.in3'], ['mix.out', 'delay.in'], ['delay.out', 'out.L']]
+    },
+    {
+      name: 'São Paulo EBM ’88', cat: LATIN,
+      notes: 'Late-80s Paulista electronic body music: a relentless 16th-note FM bass, four-on-the-floor kick, clap on two and four, metallic off-beat hats.',
+      p: {
+        'clock.bpm': 124, 'clock.mult': 2,
+        'seq.quant': 3, 'seq.range': 1, 'seq.s1': 0, 'seq.s2': 0, 'seq.s3': 0.58, 'seq.s4': 0, 'seq.s5': 0, 'seq.s6': 0.42, 'seq.s7': 0, 'seq.s8': 0.25,
+        'fmv.freq': 55, 'fmv.ratio': 1, 'fmv.index': 0.6, 'fmv.iAmt': 0.6, 'fmv.fb': 0.4,
+        'func1.atk': 1, 'func1.rel': 110,
+        'lpg.m1': 1, 'lpg.v1': 0.05, 'lpg.r1': 0.5,
+        'drum.kt': 0.3, 'drum.kd': 0.4, 'drum.kl': 1, 'drum.drive': 0.8, 'drum.cl': 0.7, 'drum.ht': 0.85, 'drum.hd': 0.08, 'drum.hl': 0.4,
+        'mix.l1': 0.7, 'mix.l2': 0.8,
+        'delay.time': 0.12, 'delay.fb': 0.2, 'delay.mix': 0.12, 'out.level': 0.57
+      },
+      sq: { k: 'x...x...x...x...', c: '....x.......x...', h: '..x...x...x...x.' },
+      c: [['seq.cv', 'fmv.pitch'], ['seq.trig', 'func1.trig'], ['func1.env', 'fmv.idx'], ['func1.env', 'lpg.cv1'], ['fmv.out', 'lpg.in1'],
+        ['drum.mix', 'mix.in1'], ['lpg.out1', 'mix.in2'], ['mix.out', 'delay.in'], ['delay.out', 'out.L']]
+    },
+    {
+      name: 'Santiago Synth-Pop ’85', cat: LATIN,
+      notes: 'Santiago synth-pop of the mid-80s: a bright up-and-down poly arpeggio with chorus, a root-note FM bass and a dry drum machine.',
+      p: {
+        'clock.bpm': 118, 'clock.mult': 2,
+        'arp.algo': 2, 'arp.oct': 2, 'arp.latch': 1, 'arp.gate': 0.45,
+        'poly.src': 1, 'poly.wave': 0.4, 'poly.detune': 0.3, 'poly.atk': 2, 'poly.dec': 260, 'poly.sus': 0.35, 'poly.rel': 250, 'poly.cut': 4200, 'poly.res': 0.25, 'poly.level': 0.9,
+        'seq.steps': 4, 'seq.div': 2, 'seq.quant': 3, 'seq.range': 1, 'seq.s1': 0, 'seq.s2': 0, 'seq.s3': 0.42, 'seq.s4': 0.25,
+        'fmv.freq': 55, 'fmv.ratio': 1, 'fmv.index': 1.1,
+        'lpg.m1': 1, 'lpg.v1': 0.1,
+        'mix.l1': 0.7, 'mix.l2': 0.7, 'mix.l3': 0.75,
+        'delay.time': 0.022, 'delay.fb': 0.05, 'delay.wow': 0.7, 'delay.mix': 0.4,
+        'verb.mix': 0.2, 'out.level': 1.02
+      },
+      arp: [57, 60, 64, 67, 69],
+      sq: { k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+      c: [['seq.cv', 'fmv.pitch'], ['seq.trig', 'lpg.ping1'], ['fmv.out', 'lpg.in1'], ['poly.out', 'mix.in1'], ['drum.mix', 'mix.in2'], ['lpg.out1', 'mix.in3'],
+        ['mix.out', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Lanza · Buenos Aires–Montreal', cat: LATIN,
+      notes: 'Electroacoustic gestures between two studios: a folded tone flung upward whenever a random gesture fires, over a faint crackle field.',
+      p: {
+        'clock.bpm': 70,
+        'rand.gprob': 0.35,
+        'func2.atk': 250, 'func2.dec': 10, 'func2.rel': 1600, 'func2.cA': 0.05,
+        'util.a1': 1, 'util.o1': -0.2,
+        'cplx.pfreq': 196, 'cplx.mfreq': 3.5, 'cplx.fm': 0.15, 'cplx.timbre': 0.05, 'cplx.tAmt': 0.8,
+        'lpg.m1': 1, 'lpg.r1': 0.3,
+        'noise.dens': 12,
+        'mix.l1': 0.85, 'mix.l2': 0.25,
+        'delay.time': 0.55, 'delay.fb': 0.45, 'delay.mix': 0.3,
+        'verb.size': 0.85, 'verb.decay': 0.7, 'verb.mix': 0.45, 'out.level': 1.36
+      },
+      c: [['rand.gate', 'func2.trig'], ['func2.env', 'util.in1'], ['util.out1', 'cplx.pitch'], ['func2.env', 'cplx.timb'], ['func2.env', 'lpg.cv1'], ['cplx.out', 'lpg.in1'],
+        ['lpg.out1', 'mix.in1'], ['noise.crack', 'mix.in2'], ['mix.out', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Estrada · Continuo Microtonal', cat: LATIN,
+      notes: 'A Mexican continuum: two voices gliding without steps or scale, never landing, one following an interpolated random line, the other a slow fluctuation.',
+      p: {
+        'clock.bpm': 40,
+        'rand.chg': 0.9, 'rand.walk': 0.6, 'rand.interp': 1, 'rand.smooth': 0.5, 'rand.flux': 0.15,
+        'util.a1': 0.35,
+        'cplx.pfreq': 220, 'cplx.timbre': 0.15,
+        'fmv.freq': 330, 'fmv.ratio': 1, 'fmv.index': 0.6,
+        'lpg.o1': 0.55, 'lpg.a1': 0, 'lpg.m1': 1, 'lpg.o2': 0.45, 'lpg.a2': 0, 'lpg.m2': 1,
+        'mix.l1': 0.75, 'mix.l2': 0.7,
+        'verb.size': 0.9, 'verb.decay': 0.75, 'verb.mix': 0.45, 'out.level': 0.75
+      },
+      c: [['rand.smooth', 'cplx.pitch'], ['rand.flux', 'util.in1'], ['util.out1', 'fmv.pitch'], ['cplx.out', 'lpg.in1'], ['fmv.out', 'lpg.in2'],
+        ['lpg.out1', 'mix.in1'], ['lpg.out2', 'mix.in2'], ['mix.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+
     // ═══════════════════════════════ WEST COAST ═══════════════════════════════
     {
       name: 'Bongo Pings', cat: WEST,
@@ -1126,6 +1355,72 @@
         ['lpg.out1', 'mix.in1'], ['drum.hat', 'mix.in2'], ['mix.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
     },
 
+    {
+      name: 'Follower-Folded Bass', cat: WEST,
+      notes: 'The drums play the wavefolder: a SLEW envelope follower turns every hit into extra folds (with offset symmetry) on a sequenced sine bass.',
+      p: {
+        'clock.bpm': 108, 'clock.mult': 1,
+        'seq.quant': 3, 'seq.range': 1, 'seq.s1': 0, 'seq.s2': 0, 'seq.s3': 0.25, 'seq.s4': 0, 'seq.s5': 0.58, 'seq.s6': 0, 'seq.s7': 0.42, 'seq.s8': 0.25,
+        'cplx.pfreq': 55,
+        'slew.rise': 5, 'slew.fall': 250,
+        'fold.gain': 0.15, 'fold.amt': 0.8, 'fold.sym': 0.4,
+        'lpg.o1': 0.65, 'lpg.a1': 0, 'lpg.m1': 1, 'lpg.r1': 0.3,
+        'drum.drive': 0.3, 'drum.kl': 0.8,
+        'mix.l1': 0.7, 'mix.l2': 0.75,
+        'verb.mix': 0.15, 'out.level': 0.48
+      },
+      sq: { k: 'x...x...x...x...', s: '....x.......x...', h: '..x...x...x...x.' },
+      c: [['seq.cv', 'cplx.pitch'], ['drum.mix', 'slew.in'], ['slew.env', 'fold.cv'], ['cplx.sine', 'fold.in'], ['fold.out', 'lpg.in1'],
+        ['drum.mix', 'mix.in1'], ['lpg.out1', 'mix.in2'], ['mix.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Velocity Plate · play me', cat: WEST, keys: true,
+      notes: 'Touch-plate expression: how hard you strike sets the brightness, and where you strike (pad position) sets the folder symmetry.',
+      p: {
+        'touch.glide': 0.05,
+        'cplx.pfreq': 261.6, 'cplx.mfreq': 2, 'cplx.mtrack': 1, 'cplx.fm': 0.12, 'cplx.timbre': 0.1, 'cplx.tAmt': 0.8,
+        'func1.atk': 3, 'func1.dec': 500, 'func1.sus': 0.4, 'func1.rel': 400,
+        'lpg.m1': 1, 'lpg.r1': 0.3, 'lpg.v1': 0.2,
+        'delay.time': 0.33, 'delay.fb': 0.3, 'delay.mix': 0.2,
+        'verb.mix': 0.25, 'out.level': 0.59
+      },
+      c: [['touch.vel', 'cplx.timb'], ['touch.pos', 'cplx.sym'], ['func1.env', 'lpg.cv1'], ['cplx.out', 'lpg.in1'], ['lpg.out1', 'delay.in'],
+        ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Self-Cycling Functions', cat: WEST,
+      notes: 'Two function generators chained end to start: function 1’s end-of-rise fires function 2, whose end-of-cycle fires function 1 again. One reset pulse starts it; after that it is a clockless, breathing loop.',
+      p: {
+        'func1.atk': 400, 'func1.dec': 10, 'func1.rel': 900, 'func1.cA': 1,
+        'func2.atk': 60, 'func2.dec': 10, 'func2.rel': 1500, 'func2.cDR': 0.05,
+        'cplx.pfreq': 98, 'cplx.mfreq': 196, 'cplx.mtrack': 1, 'cplx.fm': 0.2, 'cplx.tAmt': 0.7,
+        'fmv.freq': 392, 'fmv.ratio': 2.5, 'fmv.snap': 0, 'fmv.index': 0.5, 'fmv.iAmt': 0.6,
+        'lpg.m1': 1, 'lpg.r1': 0.3, 'lpg.m2': 1, 'lpg.r2': 0.2, 'lpg.v2': 0.4,
+        'mix.l1': 0.75, 'mix.l2': 0.6,
+        'delay.time': 0.7, 'delay.fb': 0.4, 'delay.mix': 0.3,
+        'verb.size': 0.8, 'verb.mix': 0.35, 'out.level': 1.13
+      },
+      c: [['clock.rst', 'func2.gate'], ['func2.eoc', 'func1.trig'], ['func1.eor', 'func2.trig'], ['func1.env', 'cplx.timb'], ['func1.env', 'lpg.cv1'], ['cplx.out', 'lpg.in1'],
+        ['func2.env', 'fmv.idx'], ['func2.env', 'lpg.cv2'], ['fmv.out', 'lpg.in2'], ['lpg.out1', 'mix.in1'], ['lpg.out2', 'mix.in2'],
+        ['mix.out', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Key-Changing Sequence', cat: WEST,
+      notes: 'The sequence stays the same, but a slow stepped LFO moves it into a new key every few bars through the sequencer’s TRANSPOSE input.',
+      p: {
+        'clock.bpm': 112, 'clock.mult': 2,
+        'seq.quant': 6, 'seq.range': 1.5,
+        'lfo2.wave': 0, 'lfo2.rate': 0.06, 'lfo2.res': 4,
+        'util.a1': 0.667,
+        'cplx.pfreq': 196, 'cplx.mfreq': 392, 'cplx.mtrack': 1, 'cplx.fm': 0.15, 'cplx.timbre': 0.2,
+        'lpg.m1': 1, 'lpg.v1': 0.3, 'lpg.r1': 0.35,
+        'delay.time': 0.268, 'delay.fb': 0.4, 'delay.mix': 0.3,
+        'verb.mix': 0.3, 'out.level': 0.44
+      },
+      c: [['lfo2.uni', 'util.in1'], ['util.out1', 'seq.trans'], ['seq.cv', 'cplx.pitch'], ['seq.trig', 'lpg.ping1'], ['cplx.out', 'lpg.in1'],
+        ['lpg.out1', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+
     // ═══════════════════════════════ DIGITAL MACHINES ═══════════════════════════════
     {
       name: 'DRUM · Basic Beat', cat: DIGI,
@@ -1407,6 +1702,65 @@
         ['lpg.out1', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
     },
 
+    {
+      name: 'SQNCR · Song Mode', cat: DIGI,
+      notes: 'A four-part song: the sequential voltage source, clocked once per bar, steps the SQNCR’s PATTERN input through intro, verse, chorus and break.',
+      p: {
+        'clock.bpm': 120,
+        'seq.steps': 4, 'seq.quant': 0, 'seq.range': 0, 'seq.s1': 0, 'seq.s2': 0.13, 'seq.s3': 0.26, 'seq.s4': 0.38,
+        'drum.drive': 0.3, 'drum.morph': 0.6, 'drum.bl': 0.5,
+        'verb.mix': 0.15, 'out.level': 1.33
+      },
+      sq: [
+        { k: 'x.......x.......', h: '..x...x...x...x.' },
+        { k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+        { k: 'x...x...x..xx...', s: '....X.......X..o', h: 'x.xxx.xxx.xxx.x.', c: '....x.......x...', b: 'x..x..x...x.x...' },
+        { k: 'x...............', s: '2.2.2.2.4.4.4.44', h: '....x.......x...' }
+      ],
+      c: [['clock.bar', 'seq.clk'], ['seq.raw', 'sqncr.pat'], ['drum.mix', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'MONO FM Velocity Keys · play me', cat: DIGI, keys: true,
+      notes: 'Play softly for a round tone, harder for a brassy one: key velocity drives the MONO FM modulation index.',
+      p: {
+        'fmv.freq': 261.6, 'fmv.ratio': 2, 'fmv.index': 0.4, 'fmv.iAmt': 0.6, 'fmv.fb': 0.15,
+        'func1.atk': 3, 'func1.dec': 700, 'func1.sus': 0.4, 'func1.rel': 400,
+        'lpg.m1': 1, 'lpg.r1': 0.2, 'lpg.v1': 0.15,
+        'delay.time': 0.38, 'delay.fb': 0.3, 'delay.mix': 0.2,
+        'verb.mix': 0.2, 'out.level': 0.64
+      },
+      c: [['touch.vel', 'fmv.idx'], ['func1.env', 'lpg.cv1'], ['fmv.out', 'lpg.in1'], ['lpg.out1', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'LFO 2 · XOR Organ', cat: DIGI,
+      notes: 'LFO 2 as an audio oscillator played in tune by the sequencer; a slow saw on its XOR input keeps rewriting the organ’s waveform.',
+      p: {
+        'clock.bpm': 96, 'clock.mult': 1,
+        'seq.quant': 2, 'seq.range': 1, 'seq.s1': 0, 'seq.s2': 0.29, 'seq.s3': 0.58, 'seq.s4': 0.42, 'seq.s5': 0.17, 'seq.s6': 0.71, 'seq.s7': 0.58, 'seq.s8': 0.29,
+        'util.a1': 0.5,
+        'lfo2.rate': 130.8, 'lfo2.wave': 1,
+        'lfo1.wave': 0, 'lfo1.rate': 0.05,
+        'func1.atk': 15, 'func1.dec': 300, 'func1.sus': 0.6, 'func1.rel': 250,
+        'lpg.m1': 0, 'lpg.v1': 0.05,
+        'filt.cut': 3200, 'filt.res': 0.2,
+        'delay.time': 0.31, 'delay.fb': 0.35, 'delay.mix': 0.25,
+        'verb.mix': 0.25, 'out.level': 0.85
+      },
+      c: [['seq.cv', 'util.in1'], ['util.out1', 'lfo2.rate'], ['lfo1.uni', 'lfo2.xor'], ['lfo2.bi', 'filt.in'], ['filt.lp', 'lpg.in1'], ['seq.gate', 'func1.gate'], ['func1.env', 'lpg.cv1'],
+        ['lpg.out1', 'delay.in'], ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'POLY · Wide Shimmer · play me', cat: DIGI, keys: true,
+      notes: 'POLY transposed up an octave; the mixer’s inverted output feeds the reverb’s right input, so the pad spreads wide around you.',
+      p: {
+        'poly.trans': 12, 'poly.wave': 0.2, 'poly.detune': 0.6, 'poly.atk': 300, 'poly.dec': 1500, 'poly.sus': 0.7, 'poly.rel': 2000, 'poly.cut': 3500, 'poly.res': 0.15, 'poly.level': 1,
+        'mix.l1': 1, 'mix.master': 1,
+        'delay.time': 0.43, 'delay.fb': 0.45, 'delay.wow': 0.35, 'delay.mix': 0.5,
+        'verb.size': 0.9, 'verb.decay': 0.75, 'verb.mix': 0.5, 'out.level': 3
+      },
+      c: [['poly.out', 'mix.in1'], ['mix.out', 'delay.in'], ['delay.out', 'verb.inL'], ['mix.inv', 'verb.inR'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+
     // ═══════════════════════════════ NOISE & EXPERIMENTAL ═══════════════════════════════
     {
       name: 'Xorshift Choir', cat: NOISE,
@@ -1634,6 +1988,66 @@
       },
       c: [['lfo1.uni', 'cplx.timb'], ['cplx.out', 'lpg.in1'], ['noise.crack', 'lpg.in2'], ['noise.crack', 'lpg.ping2'], ['lpg.out1', 'mix.in1'], ['lpg.out2', 'mix.in2'],
         ['mix.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+
+    {
+      name: 'Crackle-Following Wind', cat: NOISE,
+      notes: 'A SLEW envelope follower listens to sparse crackle and turns each burst into a gust that sweeps a resonant filter on pink noise.',
+      p: {
+        'noise.dens': 8,
+        'slew.rise': 3, 'slew.fall': 900,
+        'filt.cut': 500, 'filt.res': 0.85, 'filt.amt': 0.9,
+        'mix.l1': 0.9, 'mix.l2': 0.2,
+        'verb.size': 0.85, 'verb.decay': 0.7, 'verb.mix': 0.4, 'out.level': 0.96
+      },
+      c: [['noise.crack', 'slew.in'], ['slew.env', 'filt.cv'], ['noise.pink', 'filt.in'], ['filt.bp', 'mix.in1'], ['noise.crack', 'mix.in2'],
+        ['mix.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Random Stutter Glitch', cat: NOISE,
+      notes: 'Random gates hold the SQNCR’s LOOP input, so the beat suddenly stutters on whatever step it was on, then lets go; crushed for grit.',
+      p: {
+        'clock.bpm': 132, 'clock.mult': 2,
+        'rand.gprob': 0.22,
+        'drum.drive': 0.6, 'drum.hd': 0.1, 'drum.sd': 0.35,
+        'bits.bits': 7, 'bits.rate': 14000, 'bits.mix': 0.6,
+        'delay.time': 0.11, 'delay.fb': 0.3, 'delay.mix': 0.15, 'out.level': 0.8
+      },
+      sq: { k: 'x..x..x...x..x..', s: '....x.......x..o', h: 'x.xxx.x2x.xxx.x4', c: '..........x.....', b: '.......x......x.' },
+      c: [['clock.mult', 'rand.clk'], ['rand.gate', 'sqncr.loop'], ['drum.mix', 'bits.in'], ['bits.out', 'delay.in'], ['delay.out', 'out.L']]
+    },
+    {
+      name: 'Rubber Clock', cat: NOISE,
+      notes: 'The CLOCK follows an external pulse from an LFO whose own rate is swept by a second LFO: the whole kit speeds up and slows down like stretched tape.',
+      p: {
+        'lfo1.rate': 7, 'lfo1.wave': 0,
+        'lfo2.rate': 0.08, 'lfo2.wave': 1,
+        'util.a1': 0.6,
+        'drum.drive': 0.4, 'drum.morph': 0.8, 'drum.bl': 0.5,
+        'bits.bits': 9, 'bits.rate': 20000, 'bits.mix': 0.4,
+        'delay.time': 0.2, 'delay.fb': 0.3, 'delay.mix': 0.2,
+        'verb.mix': 0.15, 'out.level': 1.2
+      },
+      sq: { k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', b: '..x.....x.x.....' },
+      c: [['lfo2.bi', 'util.in1'], ['util.out1', 'lfo1.rate'], ['lfo1.sq', 'clock.ext'], ['drum.mix', 'bits.in'], ['bits.out', 'delay.in'],
+        ['delay.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
+    },
+    {
+      name: 'Generative Metal Kit', cat: NOISE,
+      notes: 'No drum pattern at all: an LFO, random gates, a stepped sequence and crackle each trigger a different drum voice, the sequence also tuning the tom.',
+      p: {
+        'clock.bpm': 100, 'clock.mult': 2,
+        'lfo1.rate': 1.7, 'lfo2.rate': 5.3, 'lfo2.wave': 0,
+        'rand.gprob': 0.4,
+        'seq.quant': 6, 'seq.range': 1, 'seq.dir': 3,
+        'noise.dens': 3,
+        'drum.morph': 1, 'drum.bt': 0.7, 'drum.ht': 0.9, 'drum.hd': 0.12, 'drum.tt': 0.45, 'drum.td': 0.3, 'drum.drive': 0.4,
+        'ring.freq': 180, 'ring.mix': 0.5,
+        'mix.l1': 0.8, 'mix.l2': 0.4,
+        'verb.size': 0.6, 'verb.mix': 0.3, 'out.level': 1.21
+      },
+      c: [['lfo1.eoc', 'drum.t1'], ['rand.gate', 'drum.t2'], ['lfo2.sq', 'drum.t3'], ['seq.trig', 'drum.t5'], ['seq.cv', 'drum.pitch'], ['noise.crack', 'drum.t6'],
+        ['drum.mix', 'mix.in1'], ['drum.mix', 'ring.a'], ['ring.out', 'mix.in2'], ['mix.out', 'verb.inL'], ['verb.L', 'out.L'], ['verb.R', 'out.R']]
     },
 
     {
