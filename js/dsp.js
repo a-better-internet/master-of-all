@@ -45,6 +45,13 @@ function MASTER_DSP() {
     if (x < 1) { x2 = x * x; x3 = x2 * x; x4 = x2 * x2; return -(1 / 24 + (-4 * x + 2 * x3 - 0.75 * x4) / 6 + 2.75 / 6); }
     var c = 2 - x; return -(c * c * c * c / 24);
   }
+  // 2-point PolyBLEP (jump of 2), kept for base-rate metallic oscillators (hats, cowbell): the 4-point
+  // B-spline form would roll their top end off (≈ −2.6 dB at 10 kHz) since they are not oversampled
+  function blep2(t, dt) {
+    if (t < dt) { t /= dt; return t + t - t * t - 1; }
+    if (t > 1 - dt) { t = (t - 1) / dt; return t * t + t + t + 1; }
+    return 0;
+  }
   // residual for a unit (+1) step at phase 0 of an accumulator with increment dt (dt < 0.25)
   function blep4(ph, dt) {
     if (ph < 2 * dt) return blep4r(ph / dt);
@@ -330,6 +337,7 @@ function MASTER_DSP() {
   // relative-deviation reset), MIDIStepper (external clock drives the steps and
   // the metronome stops after the next step until the next pulse arrives).
 
+  var MULTS = [1, 2, 4, 8]; // CLOCK ×1/×2/×4/×8 and SQNCR record quantization sizes (shared, never allocated per sample)
   var Clock = inherit(function Clock(s, e) {
     Mod.call(this, s, e);
     this.pos = 0; this.last = -1; this.mlast = -1;
@@ -371,7 +379,7 @@ function MASTER_DSP() {
   Clock.prototype.tapReset = function () { // resetCallback: start a new beat right now
     this.pos = Math.ceil(this.pos / 4 - 1e-9) * 4;
     this.last = this.pos - 1;
-    this.mlast = -1 + Math.floor(this.pos * [1, 2, 4, 8][this.p[this.I.mult] | 0] / 4 - 1e-9);
+    this.mlast = -1 + Math.floor(this.pos * MULTS[this.p[this.I.mult] | 0] / 4 - 1e-9);
   };
   Clock.prototype.midiClock = function () {
     this.midiSeen = 0;
@@ -415,7 +423,7 @@ function MASTER_DSP() {
         if ((n & 3) === 0) { tm[0] = Math.max(minP, w * per16 * 4); this.beat ^= 1; }
         if ((n & 15) === 0) tm[3] = Math.max(minP, w * per16 * 16);
       }
-      var m = [1, 2, 4, 8][p[I.mult] | 0];
+      var m = MULTS[p[I.mult] | 0];
       var mpos = this.pos * m / 4;
       if (mpos >= this.mlast + 1) {
         this.mlast = Math.floor(mpos);
@@ -527,7 +535,7 @@ function MASTER_DSP() {
     this.stopped = 0; this.sinceSub = 0;
     this.g = (this.g + 1) & 255;
   };
-  Sqncr.prototype.quantSize = function () { return [1, 2, 4, 8][this.p[this.I.quant] | 0]; };
+  Sqncr.prototype.quantSize = function () { return MULTS[this.p[this.I.quant] | 0]; };
   Sqncr.prototype.record = function (tr, useFrac) { // StepRecorder::getCurrentQuantizedSubstep + recordSubsteps
     var q = this.quantSize(), len = this.len(tr);
     var subLen = this.interval / 4;
@@ -1046,7 +1054,7 @@ function MASTER_DSP() {
       for (var j = 0; j < 6; j++) {
         var hd = HATF[j] * this.hf * 1.7 * ISR, ph = h.ph[j] += hd;
         if (ph >= 1) ph = h.ph[j] -= 1;
-        hs += (ph < 0.5 ? 1 : -1) + 2 * blep4(ph, hd) - 2 * blep4((ph + 0.5) % 1, hd);
+        hs += (ph < 0.5 ? 1 : -1) + blep2(ph, hd) - blep2((ph + 0.5) % 1, hd);
       }
       h.bp.run(hs * 0.18);
       var hh = h.bp.bp - h.hx; h.hx = h.bp.bp; // differentiator = gentle HP
@@ -1080,7 +1088,7 @@ function MASTER_DSP() {
       var clave = Math.sin(TAU * bl.ph) * bl.env;
       var d1 = 540 * this.bf * ISR, d2 = 800 * this.bf * ISR;
       bl.p1 += d1; if (bl.p1 >= 1) bl.p1 -= 1; bl.p2 += d2; if (bl.p2 >= 1) bl.p2 -= 1;
-      var sqb = (bl.p1 < 0.5 ? 1 : -1) + 2 * blep4(bl.p1, d1) - 2 * blep4((bl.p1 + 0.5) % 1, d1) + (bl.p2 < 0.5 ? 1 : -1) + 2 * blep4(bl.p2, d2) - 2 * blep4((bl.p2 + 0.5) % 1, d2);
+      var sqb = (bl.p1 < 0.5 ? 1 : -1) + blep2(bl.p1, d1) - blep2((bl.p1 + 0.5) % 1, d1) + (bl.p2 < 0.5 ? 1 : -1) + blep2(bl.p2, d2) - blep2((bl.p2 + 0.5) % 1, d2);
       bl.bp.run(sqb * 0.5);
       var cow = bl.bp.bp * (0.6 * bl.env + 0.4 * bl.env2) * 2.2;
       by = clave * (1 - mo) + cow * mo;
@@ -1387,18 +1395,23 @@ function MASTER_DSP() {
 
   // ─────────────────────────────── FILTER ───────────────────────────────
 
-  // The drive shaper runs at 4× (interpolate → saturate → decimate) so heavy drive does not alias.
-  // The path is always taken, so the latency (36 samples) does not jump when DRIVE crosses zero.
-  var Filt = inherit(function Filt(s, e) { Mod.call(this, s, e); this.f = new SVF(); this.up = new Interp4(); this.dn = new Decim4(); });
-  Filt.prototype.reset = function () { this.f.reset(); this.up.reset(); this.dn.reset(); };
+  // The drive shaper runs at 4× (interpolate → saturate → decimate) so heavy drive does not alias. At
+  // DRIVE 0 the input goes straight to the filter with no added latency (parallel dry + filtered mixes and
+  // feedback loops behave as before); when DRIVE rises, the oversampled path (36 samples later) crossfades
+  // in over 10 ms. The oversampler keeps running, so its history is always valid when it fades in.
+  var Filt = inherit(function Filt(s, e) {
+    Mod.call(this, s, e); this.f = new SVF(); this.up = new Interp4(); this.dn = new Decim4(); this.w = 0; this.wc = tc(0.01);
+  });
+  Filt.prototype.reset = function () { this.f.reset(); this.up.reset(); this.dn.reset(); this.w = 0; };
   Filt.prototype.tick = function () {
     var b = this.b, O = this.O, ii = this.ii, J = this.J, p = this.p, I = this.I;
     var x = b[ii[J.in]], dr = p[I.drive];
     this.up.run(x); var o = this.up.o;
-    if (dr > 0.001) {
-      var gi = 1 + 4 * dr, go = 1 / (1 + dr * 1.2);
-      x = this.dn.run(tanh3(o[0] * gi) * go, tanh3(o[1] * gi) * go, tanh3(o[2] * gi) * go, tanh3(o[3] * gi) * go);
-    } else x = this.dn.run(o[0], o[1], o[2], o[3]);
+    var gi = 1 + 4 * dr, go = 1 / (1 + dr * 1.2);
+    var xd = this.dn.run(tanh3(o[0] * gi) * go, tanh3(o[1] * gi) * go, tanh3(o[2] * gi) * go, tanh3(o[3] * gi) * go);
+    var wt = dr > 0.001 ? 1 : 0;
+    if (this.w !== wt) { this.w += (wt - this.w) * this.wc; if (Math.abs(this.w - wt) < 1e-4) this.w = wt; }
+    if (this.w === 1) x = xd; else if (this.w > 0) x = x + (xd - x) * this.w;
     var fc = p[I.cut] * Math.pow(2, b[ii[J.voct]] + b[ii[J.cv]] * p[I.amt] * 5);
     this.f.set(fc, 2 - 1.96 * p[I.res]);
     this.f.run(x);
@@ -1779,6 +1792,7 @@ function MASTER_DSP() {
   Engine.prototype.resetAll = function () {
     this.mods.forEach(function (m) { m.reset(); sanitize(m, 0); });
     this.bus.fill(0);
+    this.by.clock.doReset(); // a fresh reset pulse restarts patches that are started by clock.rst
   };
   Engine.prototype.applyLoad = function (d) {
     var self = this;
