@@ -1372,12 +1372,18 @@ function MASTER_DSP() {
 
   // ─────────────────────────────── FILTER ───────────────────────────────
 
-  var Filt = inherit(function Filt(s, e) { Mod.call(this, s, e); this.f = new SVF(); });
-  Filt.prototype.reset = function () { this.f.reset(); };
+  // The drive shaper runs at 4× (interpolate → saturate → decimate) so heavy drive does not alias.
+  // The path is always taken, so the latency (36 samples) does not jump when DRIVE crosses zero.
+  var Filt = inherit(function Filt(s, e) { Mod.call(this, s, e); this.f = new SVF(); this.up = new Interp4(); this.dn = new Decim4(); });
+  Filt.prototype.reset = function () { this.f.reset(); this.up.reset(); this.dn.reset(); };
   Filt.prototype.tick = function () {
     var b = this.b, O = this.O, ii = this.ii, J = this.J, p = this.p, I = this.I;
     var x = b[ii[J.in]], dr = p[I.drive];
-    if (dr > 0.001) x = tanh3(x * (1 + 4 * dr)) / (1 + dr * 1.2);
+    this.up.run(x); var o = this.up.o;
+    if (dr > 0.001) {
+      var gi = 1 + 4 * dr, go = 1 / (1 + dr * 1.2);
+      x = this.dn.run(tanh3(o[0] * gi) * go, tanh3(o[1] * gi) * go, tanh3(o[2] * gi) * go, tanh3(o[3] * gi) * go);
+    } else x = this.dn.run(o[0], o[1], o[2], o[3]);
     var fc = p[I.cut] * Math.pow(2, b[ii[J.voct]] + b[ii[J.cv]] * p[I.amt] * 5);
     this.f.set(fc, 2 - 1.96 * p[I.res]);
     this.f.run(x);
