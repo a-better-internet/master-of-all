@@ -7,6 +7,7 @@
  *    relative to the total, in dB. Lower is cleaner.
  * 2. True peak: renders every preset and estimates inter-sample peaks with 8×
  *    windowed-sinc oversampling (what a DAC or a lossy encoder reconstructs).
+ * Exits 1 when a threshold fails (SPEC A1/A2). --alias runs part 1 only.
  */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -101,21 +102,27 @@ function truePeak(x) {
 const db = x => (20 * Math.log10(x)).toFixed(2);
 
 function tone(p, c) { return MasterPatch.fromPreset({ name: 't', p: Object.assign({ 'out.level': 0.5, 'clock.run': 0 }, p), c }); }
+// [name, f0 (harmonic grid), state, notes, threshold dB (null = report only)]
 const tests = [
-  ['COMPLEX OSC folded, 1.9 kHz, timbre 0.8', 1900, tone({ 'cplx.pfreq': 1900, 'cplx.timbre': 0.8 }, [['cplx.out', 'out.L']])],
-  ['COMPLEX OSC through-zero FM, 1.2 kHz', 1200, tone({ 'cplx.pfreq': 1200, 'cplx.mfreq': 1200, 'cplx.fm': 0.7 }, [['cplx.out', 'out.L']])],
-  ['WAVEFOLDER on 1.9 kHz sine, folds 0.8', 1900, tone({ 'cplx.pfreq': 1900, 'fold.gain': 0.8 }, [['cplx.sine', 'fold.in'], ['fold.out', 'out.L']])],
-  ['MONO FM ratio 2, index 10, 1.9 kHz', 1900, tone({ 'fmv.freq': 1900, 'fmv.ratio': 2, 'fmv.index': 10 }, [['fmv.out', 'out.L']])],
-  ['MOD OSC square, 1.9 kHz', 1900, tone({ 'cplx.mfreq': 1900, 'cplx.mshape': 1 }, [['cplx.mod', 'out.L']])],
-  ['POLY saw voice, 1.76 kHz (key A6)', 1760, tone({ 'poly.wave': 0, 'poly.detune': 0, 'poly.cut': 16000, 'poly.res': 0, 'poly.sus': 1 }, [['poly.out', 'out.L']]), [93]]
+  ['COMPLEX OSC folded, 1.9 kHz, timbre 0.8', 1900, tone({ 'cplx.pfreq': 1900, 'cplx.timbre': 0.8 }, [['cplx.out', 'out.L']]), null, -85],
+  ['COMPLEX OSC through-zero FM, 1.2 kHz', 1200, tone({ 'cplx.pfreq': 1200, 'cplx.mfreq': 1200, 'cplx.fm': 0.7 }, [['cplx.out', 'out.L']]), null, -85],
+  ['WAVEFOLDER on 1.9 kHz sine, folds 0.8', 1900, tone({ 'cplx.pfreq': 1900, 'fold.gain': 0.8 }, [['cplx.sine', 'fold.in'], ['fold.out', 'out.L']]), null, -85],
+  ['MONO FM ratio 2, index 10, 1.9 kHz', 1900, tone({ 'fmv.freq': 1900, 'fmv.ratio': 2, 'fmv.index': 10 }, [['fmv.out', 'out.L']]), null, -85],
+  ['MOD OSC square, 1.9 kHz', 1900, tone({ 'cplx.mfreq': 1900, 'cplx.mshape': 1 }, [['cplx.mod', 'out.L']]), null, -85],
+  ['POLY saw voice, 1.76 kHz (key A6)', 1760, tone({ 'poly.wave': 0, 'poly.detune': 0, 'poly.cut': 16000, 'poly.res': 0, 'poly.sus': 1 }, [['poly.out', 'out.L']]), [93], -85],
+  ['RING 1 kHz × 1.5 kHz (500 Hz grid)', 500, tone({ 'cplx.pfreq': 1000, 'ring.freq': 1500, 'ring.mix': 0, 'ring.level': 0.9 }, [['cplx.sine', 'ring.a'], ['ring.out', 'out.L']]), null, -85],
+  ['FILTER drive 1.0 on 1.9 kHz sine', 1900, tone({ 'cplx.pfreq': 1900, 'filt.drive': 1, 'filt.cut': 19000, 'filt.res': 0 }, [['cplx.sine', 'filt.in'], ['filt.lp', 'out.L']]), null, -85]
 ];
+let fails = 0;
 console.log(`ALIASING @ ${SR} Hz (energy off the harmonic series, lower is cleaner)`);
-for (const [name, f0, st, notes] of tests) {
+for (const [name, f0, st, notes, thr] of tests) {
   const { L } = render(st, 2, notes);
-  console.log('  ' + name.padEnd(44) + aliasDb(L, f0).toFixed(1).padStart(7) + ' dB');
+  const a = aliasDb(L, f0), bad = thr !== null && thr !== undefined && a > thr;
+  if (bad) fails++;
+  console.log('  ' + name.padEnd(44) + a.toFixed(1).padStart(7) + ' dB' + (thr ? '   (≤ ' + thr + ')' : '') + (bad ? '   FAIL' : ''));
 }
 
-if (process.argv.includes('--alias')) process.exit(0);
+if (process.argv.includes('--alias')) process.exit(fails ? 1 : 0);
 console.log(`\nTRUE PEAK over all presets (8× oversampled; ceiling −0.50 dBFS)`);
 let worst = 0, worstName = '', over = 0;
 for (const pr of MASTER_PRESETS) {
@@ -124,4 +131,14 @@ for (const pr of MASTER_PRESETS) {
   if (tp > 0.944) over++;
   if (tp > worst) { worst = tp; worstName = pr.name; }
 }
+// random patches too (SPEC A2)
+let rOver = 0, rWorst = 0;
+for (let i = 1; i <= 40; i++) {
+  const { L, R } = render(MasterPatch.randomize(i), 4, [60, 64, 67]);
+  const tp = Math.max(truePeak(L), truePeak(R)); if (tp > 0.944) rOver++; if (tp > rWorst) rWorst = tp;
+}
 console.log(`  worst true peak ${db(worst)} dBTP (${worstName}); presets above −0.5 dBTP: ${over}/${MASTER_PRESETS.length}`);
+console.log(`  40 random patches: worst ${db(rWorst)} dBTP; above −0.5 dBTP: ${rOver}/40`);
+if (over || rOver) fails++;
+console.log(fails ? `\nQUALITY: ${fails} FAILURE(S)` : '\nQUALITY: PASS');
+process.exit(fails ? 1 : 0);

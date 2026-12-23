@@ -1611,7 +1611,9 @@ function MASTER_DSP() {
     this.hl = new Float64Array(2 * TP_TAPS); this.hr = new Float64Array(2 * TP_TAPS); this.hp = 0; this.tp1 = 0; this.tp2 = 0;
     this.g = 1; this.gS = 1; this.relF = tc(0.05); this.atkS = tc(0.3); this.relS = tc(1.2);
     this.dcl = new DCBlock(); this.dcr = new DCBlock();
-    this.yl = 0; this.yr = 0; this.fade = 1; this.fadeT = 1; this.fadeC = tc(0.008);
+    // preset change: raised-cosine fade (smooth at both ends) over 28 ms, reaching exactly 0;
+    // the swap waits until the look-ahead delay line holds only silence (zeroRun ≥ D)
+    this.yl = 0; this.yr = 0; this.fade = 1; this.fadeT = 1; this.fp = 1; this.fstep = 1 / (0.028 * SR); this.zeroRun = 0;
     this.pkL = 0; this.pkR = 0; this.grMin = 1; this.bad = false;
     this.alLeft = 0; this.alSum = 0; this.alN = 0; // auto-level measurement
   });
@@ -1623,7 +1625,11 @@ function MASTER_DSP() {
     var b = this.b, ii = this.ii, J = this.J, p = this.p, I = this.I;
     var l = b[ii[J.L]], r = this.pat[J.R] ? b[ii[J.R]] : l;
     if (!(l === l && r === r && Math.abs(l) < 1e6 && Math.abs(r) < 1e6)) { l = 0; r = 0; this.bad = true; }
-    this.fade += (this.fadeT - this.fade) * this.fadeC;
+    if (this.fp !== this.fadeT) {
+      this.fp = this.fadeT > this.fp ? Math.min(1, this.fp + this.fstep) : Math.max(0, this.fp - this.fstep);
+      this.fade = 0.5 - 0.5 * Math.cos(PI * this.fp);
+    }
+    this.zeroRun = this.fade === 0 ? this.zeroRun + 1 : 0;
     var lv = p[I.level] * this.fade;
     l = this.dcl.run(l); r = this.dcr.run(r);
     if (this.alLeft > 0) { // measure loudness before the level stage, then set LEVEL for ≈ −16 dBFS RMS
@@ -1841,7 +1847,7 @@ function MASTER_DSP() {
         if (++this.recPos >= this.recN) { this.flushRec(false); this.recL = new Float32Array(this.recN); this.recR = new Float32Array(this.recN); }
       }
       this.scope[this.scI] = yl; this.scI = (this.scI + 1) & 511;
-      if (this.pending && om.fade < 0.002) {
+      if (this.pending && om.zeroRun > om.D + 2) {
         var d = this.pending; this.pending = null;
         this.applyLoad(d);
         om.fadeT = 1;
