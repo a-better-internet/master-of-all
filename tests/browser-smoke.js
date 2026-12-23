@@ -101,16 +101,31 @@ function serve() {
   await page.click('#prev'); await page.waitForTimeout(80);
   check(await page.evaluate(() => MasterApp.current) === refs[refs.length - 1], 'B1 ◀ from the first preset wraps to the last');
   await page.click('#next'); await page.waitForTimeout(80);
-  // B2: buttons don't keep focus; Space / Enter never step
+  // B2: buttons don't keep focus; Space / Enter do their global jobs and never step presets
   const run0 = await page.evaluate(() => MasterApp.state.params.clock.run), at0 = await page.evaluate(() => MasterApp.current);
   check(await page.evaluate(() => document.activeElement.id !== 'next' && document.activeElement.id !== 'prev'), 'B2 ◀/▶ do not keep focus after a click');
   await page.keyboard.press('Space'); await page.waitForTimeout(100);
+  const runA = await page.evaluate(() => MasterApp.state.params.clock.run);
+  await page.keyboard.press('Space'); await page.waitForTimeout(100);
+  const runB = await page.evaluate(() => MasterApp.state.params.clock.run);
+  check(runA !== run0 && runB === run0, 'B2 Space toggles run/stop (' + run0 + ' → ' + runA + ' → ' + runB + ')');
   await page.keyboard.press('Enter'); await page.waitForTimeout(100);
-  await page.evaluate(() => { const b = document.getElementById('next'); b.focus(); });
-  await page.keyboard.press('Space'); await page.waitForTimeout(100); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
-  const run1 = await page.evaluate(() => MasterApp.state.params.clock.run);
-  check(await page.evaluate(() => MasterApp.current) === at0, 'B2 Space/Enter (even with ▶ focused) never change the preset');
-  check(run1 === run0, 'B2 Space toggled run/stop (twice → back to ' + run0 + ')');
+  check(/tap/.test(await page.textContent('#status')), 'B2 Enter taps tempo');
+  // a rack button that kept mouse focus is not re-triggered by Space
+  const pill = page.locator('.mod[data-id="cplx"] .pill button').first();
+  await pill.click(); await page.waitForTimeout(50);
+  const mt = await page.evaluate(() => MasterApp.state.params.cplx.mtrack);
+  await page.keyboard.press('Space'); await page.waitForTimeout(100);
+  check(await page.evaluate(() => MasterApp.state.params.cplx.mtrack) === mt && await page.evaluate(() => MasterApp.state.params.clock.run) !== run0,
+    'B2 Space with a mouse-focused rack button toggles run, not the button');
+  await page.keyboard.press('Space'); await pill.click(); await page.waitForTimeout(50);
+  check(await page.evaluate(() => MasterApp.current) === at0, 'B2 none of this changed the preset');
+  // keyboard users: a button reached with Tab activates with Enter (accessibility kept)
+  await page.focus('#presetSel'); await page.keyboard.press('Tab'); await page.waitForTimeout(50);
+  const focusedNext = await page.evaluate(() => document.activeElement.id);
+  await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+  check(focusedNext === 'next' && await page.evaluate(() => MasterApp.current) === refs[refs.indexOf(at0) + 1], 'B2 Tab to ▶ then Enter steps once (keyboard access kept)');
+  await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(80);
   await page.evaluate(() => document.activeElement.blur());
   // B3: held arrow key = one step
   const b3 = await page.evaluate(() => MasterApp.current);
@@ -199,6 +214,12 @@ function serve() {
   await page.click('#prev'); await page.click('#prev'); await page.click('#prev'); await page.waitForTimeout(100);
   const pos4 = await page.textContent('#ppos');
   check(await page.evaluate(() => MasterApp.current) === menu[menu.length - 1] && pos4 === menu.length + '/' + menu.length, 'B4 ◀ wraps from the first user preset to the last factory one; readout ' + pos4);
+  // delete the first user preset: ▶ then loads the preset that moved into its slot
+  await page.selectOption('#presetSel', menu[0]); await page.waitForTimeout(100);
+  await page.click('#del'); await page.waitForTimeout(150);
+  const menuD = await page.evaluate(() => Array.from(document.querySelectorAll('#presetSel option')).map(o => o.value));
+  await page.click('#next'); await page.waitForTimeout(100);
+  check(menuD.length === menu.length - 1 && await page.evaluate(() => MasterApp.current) === menuD[0], 'DEL then ▶ loads the preset that moved into the deleted slot (' + menuD[0] + ')');
 
   // export
   const [dl1] = await Promise.all([page.waitForEvent('download'), page.click('#export')]);
@@ -221,6 +242,9 @@ function serve() {
   check(maxv > 1000 && maxv <= Math.round(0.9441 * 8388607) + 2, `WAV has audio and never exceeds the ceiling (peak ${(maxv / 8388607).toFixed(3)})`);
 
   // 96 kHz HQ engine + 32-bit float recording
+  await page.waitForTimeout(1300);
+  const load48 = await page.evaluate(() => ({ l: MasterApp.lastReport.load, sr: MasterApp.ctx.sampleRate }));
+  check(load48.l < 0.35, `A4 browser DSP load at ${load48.sr} Hz: ${(load48.l * 100).toFixed(1)}% of the audio budget (< 35 %)`);
   await page.selectOption('#rate', '96000');
   await page.waitForFunction(() => MasterApp.ctx && MasterApp.ctx.sampleRate === 96000 && MasterApp.ready, null, { timeout: 15000 });
   await page.selectOption('#wavfmt', '32f');
@@ -234,7 +258,7 @@ function serve() {
   check(fmt === 3 && bits2 === 32 && sr2 === 96000, `32-bit float WAV @ ${sr2} Hz (format ${fmt})`);
   check(n2 / sr2 > 1.2 && pk2 > 0.01 && pk2 <= 0.9441, `float take ${(n2 / sr2).toFixed(2)} s, peak ${pk2.toFixed(3)}`);
   const load = await page.evaluate(() => window.MasterApp.lastReport.load);
-  check(load < 0.5, `DSP load ${(load * 100).toFixed(1)}% of the audio budget`);
+  check(load < 0.5, `DSP load at 96 kHz HQ: ${(load * 100).toFixed(1)}% of the audio budget`);
   if (shots) {
     await page.selectOption('#presetSel', refs[1]);
     await page.waitForTimeout(1200);
@@ -260,6 +284,11 @@ function serve() {
     await p2.reload(); await p2.click('#splashPower'); await p2.waitForFunction(() => MasterApp.ready);
     await p2.click('#next'); await p2.waitForTimeout(150);
     check(await p2.evaluate(() => MasterApp.current) === m2[4], 'B5 after reloading a RANDOM session, ▶ continues from the preset loaded before RANDOM');
+    await p2.selectOption('#presetSel', m2[6]); await p2.waitForTimeout(150);
+    await p2.evaluate(() => MasterApp.onParam('cplx', 'fm', 0.5)); await p2.waitForTimeout(900);
+    await p2.reload(); await p2.click('#splashPower'); await p2.waitForFunction(() => MasterApp.ready);
+    const ed = await p2.evaluate(() => ({ cur: MasterApp.current, sel: document.getElementById('presetSel').value, name: document.getElementById('pname').textContent, pos: document.getElementById('ppos').textContent, fm: MasterApp.state.params.cplx.fm }));
+    check(ed.cur === m2[6] && ed.sel === m2[6] && /\*$/.test(ed.name) && ed.pos === '7/' + m2.length && ed.fm === 0.5, 'reloading an edited preset keeps it selected and edited (' + ed.name + ', ' + ed.pos + ')');
     await c2.close();
   }
   check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' | ') : ''));

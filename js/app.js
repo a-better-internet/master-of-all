@@ -141,7 +141,7 @@
     var st = app.state;
     $('pcat').textContent = st.cat || '';
     $('pname').textContent = (st.name || 'Untitled') + (app.dirty ? ' *' : '');
-    $('pnotes').textContent = st.notes || '';
+    $('pnotes').textContent = (st.notes && /^Latin/.test(st.cat || '') ? 'Homage · ' : '') + (st.notes || '');
     $('pnotes').title = st.notes || '';
     var refs = menuRefs(), pos = refs.indexOf(app.current || app.lastRef);
     $('ppos').textContent = pos >= 0 ? (pos + 1) + '/' + refs.length + (app.current ? '' : ' ·') : '';
@@ -165,7 +165,7 @@
   }
   // map a ref from any build (old 'f:<index>' refs included) to a current ref, using the saved patch name
   function resolveRef(ref, name, cat) {
-    if (ref && !/^[fu]:\d+$/.test(ref) && findRef(ref)) return ref;
+    if (ref && findRef(ref)) return ref;            // current name ref (also user presets named e.g. "808")
     if (!name) return null;
     var u = 'u:' + name, f = 'f:' + name;
     if (cat === 'My presets') return findRef(u) ? u : (findRef(f) ? f : null);
@@ -191,7 +191,7 @@
     if (!hit) { app.toast('Preset not found'); return; }
     app.lastRef = ref;
     try { st = hit.factory ? MP.fromPreset(hit.factory) : MP.deserialize(hit.user); }
-    catch (e) { app.toast('Could not load preset: ' + e.message); return; }
+    catch (e) { app.current = null; showInfo(); app.toast('Could not load preset: ' + e.message); return; } // ◀/▶ continue past it
     loadState(st, ref, false);
     app.status('loaded ' + st.name);
   }
@@ -240,8 +240,9 @@
     var refs = menuRefs(), at = refs.indexOf(app.current);
     app.user.splice(hit.index, 1); lsSet(LS_USER, app.user);
     app.current = null; app.dirty = true; buildSelect();
-    var after = menuRefs(); app.lastRef = after.length ? after[Math.max(0, Math.min(at, after.length) - 1)] : null;
-    showInfo();
+    var after = menuRefs();
+    app.lastRef = after.length ? after[((at - 1) % after.length + after.length) % after.length] : null; // ▶ → the preset now in the deleted slot
+    showInfo(); saveSession();
     app.toast('Deleted "' + u.name + '"');
   }
   function download(blob, name) {
@@ -437,6 +438,15 @@
   var down = {};
   function typing(e) { var t = e.target; return t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.isContentEditable); }
   var ARROWS = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
+  // How did a button get focus? A pointer press right before focus = mouse; otherwise keyboard (Tab).
+  // (:focus-visible can't be used: browsers turn it on as soon as a key is pressed on the button.)
+  var lastPointer = -1e9, lastTab = -1e9;
+  document.addEventListener('pointerdown', function () { lastPointer = Date.now(); }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Tab') lastTab = Date.now(); }, true);
+  document.addEventListener('focusin', function (e) {
+    if (e.target) e.target.__kbFocus = Date.now() - lastTab < 500 || Date.now() - lastPointer > 500;
+  }, true);
+  function kbButton(t) { return !!t && t.tagName === 'BUTTON' && t.__kbFocus === true; }
   document.addEventListener('keydown', function (e) {
     // preset stepping works everywhere except text fields (also while the preset menu has focus);
     // one step per press: auto-repeat from a held key is ignored
@@ -446,7 +456,9 @@
         e.preventDefault(); if (!e.repeat) step(ARROWS[e.key]); return;
       }
     }
-    // Space / Enter are global (run/stop, tap): never let them also activate a focused button
+    // Space / Enter are global (run/stop, tap). A button the user tabbed to (:focus-visible) is activated
+    // normally instead; a button that only kept focus from a mouse click is never re-activated by them.
+    if ((e.key === ' ' || e.key === 'Enter') && kbButton(e.target)) return;
     if ((e.key === ' ' || e.key === 'Enter') && e.target && e.target.tagName === 'BUTTON') e.preventDefault();
     if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
     var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -462,7 +474,7 @@
     else if (k === 'Escape') { panic(); }
   });
   document.addEventListener('keyup', function (e) {
-    if ((e.key === ' ' || e.key === 'Enter') && e.target && e.target.tagName === 'BUTTON') e.preventDefault(); // Firefox/Safari activate on keyup
+    if ((e.key === ' ' || e.key === 'Enter') && e.target && e.target.tagName === 'BUTTON' && !kbButton(e.target)) e.preventDefault(); // Firefox/Safari activate on keyup
     var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     var v = down[k]; delete down[k];
     if (KEYS[k] !== undefined && typeof v === 'number') app.noteOff(v);
@@ -478,14 +490,18 @@
     var u = lsGet(LS_USER, []);
     app.user = Array.isArray(u) ? u.filter(function (x) { return x && x.format; }) : [];
     buildSelect();
+    // names are refs: repair duplicate user-preset names that older builds' import could create
+    var seen = {}, fixed = false;
+    app.user.forEach(function (u) { var base = u.name, k = 2; while (seen[u.name]) { u.name = base + ' (' + (k++) + ')'; fixed = true; } seen[u.name] = 1; });
+    if (fixed) { lsSet(LS_USER, app.user); buildSelect(); }
     var sess = lsGet(LS_SESSION, null), st = null;
     if (sess) { try { st = MP.deserialize(sess); } catch (e) { st = null; } }
     if (st) {
-      // migrate refs saved by older builds (array indices) and validate them against the restored patch
+      // migrate refs saved by older builds (array indices) and validate them against the restored patch;
+      // an edited preset keeps its ref (and stays selected in the menu), a RANDOM patch has none
       var cur = resolveRef(sess.current, st.name, st.cat);
       app.lastRef = resolveRef(sess.lastRef, null) || cur;
-      loadState(st, sess.dirty ? null : cur, sess.dirty || (!cur && !!sess.current));
-      if (sess.dirty && !app.lastRef) app.lastRef = cur;
+      loadState(st, cur, sess.dirty || (!cur && !!sess.current));
     }
     if (!app.state) loadRef(menuRefs()[app.user.length] || menuRefs()[0]); // first visit: first factory preset
     // header
