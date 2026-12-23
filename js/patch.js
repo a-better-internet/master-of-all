@@ -96,7 +96,7 @@
 
   function toMessage(st) {
     return {
-      t: 'load', params: st.params, cables: st.cables,
+      t: 'load', name: st.name, params: st.params, cables: st.cables,
       sq: { subs: st.sq.subs, mute: st.sq.mute, act: st.sq.act, gate: st.sq.gate },
       arp: st.arp, autoLevel: st.autoLevel || 0
     };

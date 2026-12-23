@@ -1804,7 +1804,7 @@ function MASTER_DSP() {
         this.applyLoad(d);
         om.fadeT = 1;
         order = this.order; no = order.length;
-        this.post({ t: 'loaded', active: this.active });
+        this.post({ t: 'loaded', name: d.name, active: this.active });
       }
     }
     if (om.bad) { om.bad = false; this.resetAll(); this.post({ t: 'panic' }); }

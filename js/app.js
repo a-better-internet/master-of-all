@@ -41,7 +41,7 @@
   function saveSession() {
     if (!app.state) return;
     syncArp();
-    var o = MP.serialize(app.state); o.current = app.current; o.dirty = app.dirty;
+    var o = MP.serialize(app.state); o.current = app.current; o.lastRef = app.lastRef; o.dirty = app.dirty;
     lsSet(LS_SESSION, o);
   }
   function syncArp() { if (app.state.params.arp.latch > 0.5 && app.lastArp) app.state.arp = app.lastArp.slice(); }
@@ -143,15 +143,33 @@
     $('pname').textContent = (st.name || 'Untitled') + (app.dirty ? ' *' : '');
     $('pnotes').textContent = st.notes || '';
     $('pnotes').title = st.notes || '';
-    var list = presetList(), cur = app.current || app.lastRef, pos = -1;
-    for (var i = 0; i < list.length; i++) if (list[i].ref === cur) pos = i;
-    $('ppos').textContent = pos >= 0 ? (pos + 1) + '/' + list.length + (app.current ? '' : ' ·') : '';
+    var refs = menuRefs(), pos = refs.indexOf(app.current || app.lastRef);
+    $('ppos').textContent = pos >= 0 ? (pos + 1) + '/' + refs.length + (app.current ? '' : ' ·') : '';
   }
+  // Preset refs are 'f:<name>' (factory) and 'u:<name>' (user). Names are unique, so refs stay valid when
+  // presets are inserted or reordered (array-index refs broke restored sessions — SPEC D14).
   function presetList() {
     var list = [];
-    app.user.forEach(function (u, i) { list.push({ ref: 'u:' + i, name: u.name, cat: 'My presets' }); });
-    PRESETS.forEach(function (p, i) { list.push({ ref: 'f:' + i, name: p.name + (p.keys ? '' : ''), cat: p.cat }); });
+    app.user.forEach(function (u) { list.push({ ref: 'u:' + u.name, name: u.name, cat: 'My presets' }); });
+    PRESETS.forEach(function (p) { list.push({ ref: 'f:' + p.name, name: p.name, cat: p.cat }); });
     return list;
+  }
+  // ◀/▶ and the position readout walk the menu exactly as it is shown (option order, incl. "My presets")
+  function menuRefs() { return Array.prototype.map.call($('presetSel').options, function (o) { return o.value; }); }
+  function findRef(ref) {
+    if (!ref || ref.length < 3) return null;
+    var name = ref.slice(2), i;
+    if (ref[0] === 'f') { for (i = 0; i < PRESETS.length; i++) if (PRESETS[i].name === name) return { factory: PRESETS[i] }; }
+    else if (ref[0] === 'u') { for (i = 0; i < app.user.length; i++) if (app.user[i].name === name) return { user: app.user[i], index: i }; }
+    return null;
+  }
+  // map a ref from any build (old 'f:<index>' refs included) to a current ref, using the saved patch name
+  function resolveRef(ref, name, cat) {
+    if (ref && !/^[fu]:\d+$/.test(ref) && findRef(ref)) return ref;
+    if (!name) return null;
+    var u = 'u:' + name, f = 'f:' + name;
+    if (cat === 'My presets') return findRef(u) ? u : (findRef(f) ? f : null);
+    return findRef(f) ? f : (findRef(u) ? u : null);
   }
   function buildSelect() {
     var sel = $('presetSel'); sel.innerHTML = '';
@@ -165,26 +183,26 @@
   }
   function syncSelect() {
     var sel = $('presetSel');
-    if (app.current && sel.querySelector('option[value="' + app.current + '"]')) sel.value = app.current;
+    for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === app.current) { sel.selectedIndex = i; break; }
     $('del').disabled = !(app.current && app.current[0] === 'u');
   }
   function loadRef(ref) {
+    var hit = findRef(ref), st;
+    if (!hit) { app.toast('Preset not found'); return; }
     app.lastRef = ref;
-    var t = ref[0], i = +ref.slice(2), st;
-    try {
-      if (t === 'f') st = MP.fromPreset(PRESETS[i]);
-      else st = MP.deserialize(app.user[i]);
-    } catch (e) { app.toast('Could not load preset: ' + e.message); return; }
+    try { st = hit.factory ? MP.fromPreset(hit.factory) : MP.deserialize(hit.user); }
+    catch (e) { app.toast('Could not load preset: ' + e.message); return; }
     loadState(st, ref, false);
     app.status('loaded ' + st.name);
   }
   function step(d) {
-    var list = presetList(), idx = -1;
-    var cur = app.current || app.lastRef; // after RANDOM/edits, continue from the last preset loaded
-    for (var i = 0; i < list.length; i++) if (list[i].ref === cur) idx = i;
+    var refs = menuRefs();
+    if (!refs.length) return;
+    // continue from the preset last requested (also after RANDOM / edits)
+    var idx = refs.indexOf(app.current || app.lastRef);
     if (idx < 0) idx = d > 0 ? -1 : 0;
-    idx = (idx + d + list.length) % list.length;
-    loadRef(list[idx].ref);
+    idx = (idx + d + refs.length) % refs.length;
+    loadRef(refs[idx]);
   }
   var randCount = 0;
   function randomPatch(mutateIt) {
@@ -210,16 +228,20 @@
     } else { app.user.push(o); existing = app.user.length - 1; }
     if (!lsSet(LS_USER, app.user)) { app.toast('Browser storage is unavailable — use EXPORT to keep this preset.'); }
     app.state.name = name; app.state.cat = 'My presets';
-    app.current = 'u:' + existing; app.dirty = false;
+    app.current = app.lastRef = 'u:' + name; app.dirty = false;
     buildSelect(); showInfo(); saveSession();
     app.toast('Saved "' + name + '"');
   }
   function deleteUser() {
-    if (!app.current || app.current[0] !== 'u') return;
-    var i = +app.current.slice(2), u = app.user[i];
-    if (!u || !confirm('Delete preset "' + u.name + '"?')) return;
-    app.user.splice(i, 1); lsSet(LS_USER, app.user);
-    app.current = null; app.dirty = true; buildSelect(); showInfo();
+    var hit = app.current && app.current[0] === 'u' ? findRef(app.current) : null;
+    if (!hit) return;
+    var u = hit.user;
+    if (!confirm('Delete preset "' + u.name + '"?')) return;
+    var refs = menuRefs(), at = refs.indexOf(app.current);
+    app.user.splice(hit.index, 1); lsSet(LS_USER, app.user);
+    app.current = null; app.dirty = true; buildSelect();
+    var after = menuRefs(); app.lastRef = after.length ? after[Math.max(0, Math.min(at, after.length) - 1)] : null;
+    showInfo();
     app.toast('Deleted "' + u.name + '"');
   }
   function download(blob, name) {
@@ -242,7 +264,9 @@
           var data = JSON.parse(r.result), list = Array.isArray(data) ? data : [data];
           list.forEach(function (o) {
             var st = MP.deserialize(o), s = MP.serialize(st); s.cat = 'My presets';
-            app.user.push(s); n++; lastRef = 'u:' + (app.user.length - 1);
+            var base = s.name, k = 2;
+            while (findRef('u:' + s.name)) s.name = base + ' (' + (k++) + ')'; // names are refs: keep them unique
+            app.user.push(s); n++; lastRef = 'u:' + s.name;
           });
         } catch (e) { app.toast(f.name + ': ' + e.message); }
         if (--pending === 0) {
@@ -324,6 +348,7 @@
         app.state.params[d.m][d.k] = d.v;
         app.ui.setParamUI(d.m, d.k, d.v);
         break;
+      case 'loaded': app.engineLoaded = d.name; break;
       case 'rec': onRecChunk(d); break;
       case 'panic': app.toast('Engine reset (unstable patch was caught)'); break;
       case 'error': console.error('DSP:', d.msg); app.toast('DSP error: ' + String(d.msg).split('\n')[0]); break;
@@ -413,13 +438,16 @@
   function typing(e) { var t = e.target; return t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.isContentEditable); }
   var ARROWS = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
   document.addEventListener('keydown', function (e) {
-    // preset stepping works everywhere except text fields (also while the preset menu has focus)
+    // preset stepping works everywhere except text fields (also while the preset menu has focus);
+    // one step per press: auto-repeat from a held key is ignored
     if (ARROWS[e.key] && !e.metaKey && !e.ctrlKey && !e.altKey) {
       var t = e.target, tag = t && t.tagName;
       if (tag !== 'INPUT' && tag !== 'TEXTAREA' && !(t && t.isContentEditable) && !(tag === 'SELECT' && t.id !== 'presetSel')) {
-        e.preventDefault(); step(ARROWS[e.key]); return;
+        e.preventDefault(); if (!e.repeat) step(ARROWS[e.key]); return;
       }
     }
+    // Space / Enter are global (run/stop, tap): never let them also activate a focused button
+    if ((e.key === ' ' || e.key === 'Enter') && e.target && e.target.tagName === 'BUTTON') e.preventDefault();
     if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
     var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (down[k]) { if (k === ' ' || KEYS[k] !== undefined) e.preventDefault(); return; }
@@ -434,6 +462,7 @@
     else if (k === 'Escape') { panic(); }
   });
   document.addEventListener('keyup', function (e) {
+    if ((e.key === ' ' || e.key === 'Enter') && e.target && e.target.tagName === 'BUTTON') e.preventDefault(); // Firefox/Safari activate on keyup
     var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     var v = down[k]; delete down[k];
     if (KEYS[k] !== undefined && typeof v === 'number') app.noteOff(v);
@@ -451,13 +480,24 @@
     buildSelect();
     var sess = lsGet(LS_SESSION, null), st = null;
     if (sess) { try { st = MP.deserialize(sess); } catch (e) { st = null; } }
-    if (st) loadState(st, sess.current, sess.dirty);
-    else loadRef('f:0');
+    if (st) {
+      // migrate refs saved by older builds (array indices) and validate them against the restored patch
+      var cur = resolveRef(sess.current, st.name, st.cat);
+      app.lastRef = resolveRef(sess.lastRef, null) || cur;
+      loadState(st, sess.dirty ? null : cur, sess.dirty || (!cur && !!sess.current));
+      if (sess.dirty && !app.lastRef) app.lastRef = cur;
+    }
+    if (!app.state) loadRef(menuRefs()[app.user.length] || menuRefs()[0]); // first visit: first factory preset
     // header
     $('power').onclick = power; $('splashPower').onclick = power;
     $('panic').onclick = panic;
     $('prev').onclick = function () { step(-1); };
     $('next').onclick = function () { step(1); };
+    // header buttons never keep keyboard focus, so later Space/Enter/arrow presses can't re-trigger them
+    Array.prototype.forEach.call(document.querySelectorAll('#top .btn'), function (b) {
+      b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      b.addEventListener('click', function () { b.blur(); });
+    });
     $('random').onclick = function (e) { randomPatch(e.shiftKey); e.currentTarget.blur(); };
     $('presetSel').onchange = function (e) { loadRef(e.target.value); e.target.blur(); };
     $('save').onclick = saveUser; $('del').onclick = deleteUser; $('export').onclick = exportPreset;

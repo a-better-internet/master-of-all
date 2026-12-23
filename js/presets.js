@@ -462,7 +462,7 @@
         'lfo1.rate': 300, 'lfo1.wave': 1, 'lfo1.thres': 200, 'lfo1.tmode': 1,
         'lfo2.rate': 0.13, 'lfo2.wave': 0,
         'ring.freq': 59, 'ring.mix': 0.3, 'ring.level': 1,
-        'lpg.m1': 1, 'lpg.v1': 0.75, 'lpg.r1': 0.5,
+        'lpg.o1': 0.1, 'lpg.m1': 1, 'lpg.v1': 0.75, 'lpg.r1': 0.5,
         'delay.time': 0.55, 'delay.fb': 0.8, 'delay.tone': 0.4, 'delay.mix': 0.45,
         'verb.size': 0.8, 'verb.mix': 0.35, 'out.level': 1.3
       },

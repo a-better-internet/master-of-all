@@ -1,7 +1,6 @@
 # SPEC — MASTER · OF · ALL
 
-Living spec. Read before any work; update after any work (CLAUDE.md). Status of this round: **draft, awaiting
-user approval** (see §5). Last updated 2026-12-23.
+Living spec. Read before any work; update after any work (CLAUDE.md). Status of this round: **approved 2026-12-23 with default answers; building**. Last updated 2026-12-23.
 
 ## 1. Goals and non-goals
 
@@ -210,6 +209,9 @@ before/after Playwright screenshots. Update this file after every round.
   A5, A8, A9, A1 tones; A3 vs recalibration; C4 already failing on *Init · Keys Voice*; name refs instead of
   slugs; missing `lastRef` on restore; covered Latin scenes; runtime budget). All incorporated above.
   **Status: awaiting user approval.**
+- 2026-12-23 — **User approved the spec with all default answers** (§5: 13/4/4/4 split; composers/scenes/
+  cities/years, no band names; all (b) fixes, Chromium + manual checklist; no recalibration of existing presets;
+  timbre/CPU trade-off accepted with a change list; non-Latin presets show off under-used features). Building.
 
 ## 7. Audit results and per-preset notes
 

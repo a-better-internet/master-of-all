@@ -31,8 +31,9 @@ function serve() {
   const page = await ctx.newPage();
   const errors = [];
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  page.on('pageerror', e => errors.push(String(e)));
-  page.on('dialog', d => d.accept(d.type() === 'prompt' ? 'Smoke Test Patch' : undefined));
+  page.on('pageerror', e => errors.push(String(e.stack || e)));
+  let promptN = 0;
+  page.on('dialog', d => d.accept(d.type() === 'prompt' ? (promptN++ ? 'Smoke Test Patch ' + promptN : 'Smoke Test Patch') : undefined));
   let ok = true;
   const check = (cond, msg) => { console.log((cond ? '  ok   ' : '  FAIL ') + msg); if (!cond) ok = false; };
 
@@ -68,23 +69,59 @@ function serve() {
   check(quiet.length === 0, 'every preset makes sound within 1.5 s' + (quiet.length ? ' — silent: ' + quiet.join(', ') : ''));
 
   // arrow keys step through presets in menu order, also after RANDOM
-  await page.selectOption('#presetSel', 'f:5');
+  await page.selectOption('#presetSel', refs[5]);
   await page.waitForTimeout(150);
   for (let i = 0; i < 3; i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(60); }
   let cur = await page.evaluate(() => MasterApp.current);
-  check(cur === 'f:8', 'ArrowRight ×3 from preset 6 lands on preset 9 (' + cur + ')');
+  check(cur === refs[8], 'ArrowRight ×3 from preset 6 lands on preset 9 (' + cur + ')');
   await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(60);
   cur = await page.evaluate(() => MasterApp.current);
-  check(cur === 'f:7', 'ArrowLeft steps back (' + cur + ')');
+  check(cur === refs[7], 'ArrowLeft steps back (' + cur + ')');
   await page.focus('#presetSel'); await page.keyboard.press('ArrowDown'); await page.waitForTimeout(80);
   cur = await page.evaluate(() => MasterApp.current);
-  check(cur === 'f:8', 'ArrowDown works while the preset menu has focus (' + cur + ')');
+  check(cur === refs[8], 'ArrowDown works while the preset menu has focus (' + cur + ')');
   await page.click('#random'); await page.waitForTimeout(150);
   await page.keyboard.press('ArrowRight'); await page.waitForTimeout(80);
   cur = await page.evaluate(() => MasterApp.current);
-  check(cur === 'f:9', 'after RANDOM, ArrowRight continues from the last preset (' + cur + ')');
+  check(cur === refs[9], 'after RANDOM, ArrowRight continues from the last preset (' + cur + ')');
   const pos = await page.textContent('#ppos');
-  check(/^10\/\d+/.test(pos), 'position readout shows ' + pos);
+  check(pos === '10/' + refs.length, 'position readout shows ' + pos);
+
+  // ── SPEC (b): ◀/▶ advance exactly one, in menu order ──
+  // B1: 10 fast clicks forward, 10 back; UI position and the preset the engine finally loaded
+  await page.selectOption('#presetSel', refs[0]); await page.waitForTimeout(200);
+  const visited = [];
+  for (let i = 0; i < 10; i++) { await page.click('#next'); await page.waitForTimeout(50); visited.push(await page.evaluate(() => MasterApp.current)); }
+  await page.waitForTimeout(500);
+  const eng10 = await page.evaluate(() => MasterApp.engineLoaded);
+  check(visited.join('|') === refs.slice(1, 11).join('|'), 'B1 10 clicks on ▶ visit the next 10 presets in menu order');
+  check(eng10 === refs[10].slice(2), 'B1 engine ends on the 10th preset (' + eng10 + ')');
+  for (let i = 0; i < 10; i++) { await page.click('#prev'); await page.waitForTimeout(50); }
+  check(await page.evaluate(() => MasterApp.current) === refs[0], 'B1 10 clicks on ◀ return to the start');
+  await page.click('#prev'); await page.waitForTimeout(80);
+  check(await page.evaluate(() => MasterApp.current) === refs[refs.length - 1], 'B1 ◀ from the first preset wraps to the last');
+  await page.click('#next'); await page.waitForTimeout(80);
+  // B2: buttons don't keep focus; Space / Enter never step
+  const run0 = await page.evaluate(() => MasterApp.state.params.clock.run), at0 = await page.evaluate(() => MasterApp.current);
+  check(await page.evaluate(() => document.activeElement.id !== 'next' && document.activeElement.id !== 'prev'), 'B2 ◀/▶ do not keep focus after a click');
+  await page.keyboard.press('Space'); await page.waitForTimeout(100);
+  await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+  await page.evaluate(() => { const b = document.getElementById('next'); b.focus(); });
+  await page.keyboard.press('Space'); await page.waitForTimeout(100); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+  const run1 = await page.evaluate(() => MasterApp.state.params.clock.run);
+  check(await page.evaluate(() => MasterApp.current) === at0, 'B2 Space/Enter (even with ▶ focused) never change the preset');
+  check(run1 === run0, 'B2 Space toggled run/stop (twice → back to ' + run0 + ')');
+  await page.evaluate(() => document.activeElement.blur());
+  // B3: held arrow key = one step
+  const b3 = await page.evaluate(() => MasterApp.current);
+  await page.evaluate(() => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    for (let i = 0; i < 10; i++) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', repeat: true, bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowRight', bubbles: true }));
+  });
+  await page.waitForTimeout(100);
+  check(await page.evaluate(() => MasterApp.current) === refs[refs.indexOf(b3) + 1], 'B3 a held arrow key (10 auto-repeats) advances exactly 1');
+
 
   // RANDOM button: new patches are routed, audible, auto-leveled and never clip
   let randOk = 0, leveled = 0;
@@ -152,6 +189,16 @@ function serve() {
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('master-of-all.user-presets') || '[]').map(p => p.name));
   check(saved.includes('Smoke Test Patch'), 'SAVE stores a user preset');
   check(await page.evaluate(() => !!document.querySelector('#presetSel optgroup[label="My presets"]')), 'user preset appears in the menu');
+  // B4: two user presets; stepping crosses "My presets" ↔ factory
+  await page.click('#save'); await page.waitForTimeout(200);
+  const menu = await page.evaluate(() => Array.from(document.querySelectorAll('#presetSel option')).map(o => o.value));
+  check(menu[0].startsWith('u:') && menu[1].startsWith('u:') && menu[2].startsWith('f:'), 'B4 two user presets head the menu');
+  await page.selectOption('#presetSel', menu[1]); await page.waitForTimeout(100);
+  await page.click('#next'); await page.waitForTimeout(100);
+  check(await page.evaluate(() => MasterApp.current) === menu[2], 'B4 ▶ from the last user preset goes to the first factory preset');
+  await page.click('#prev'); await page.click('#prev'); await page.click('#prev'); await page.waitForTimeout(100);
+  const pos4 = await page.textContent('#ppos');
+  check(await page.evaluate(() => MasterApp.current) === menu[menu.length - 1] && pos4 === menu.length + '/' + menu.length, 'B4 ◀ wraps from the first user preset to the last factory one; readout ' + pos4);
 
   // export
   const [dl1] = await Promise.all([page.waitForEvent('download'), page.click('#export')]);
@@ -193,6 +240,27 @@ function serve() {
     await page.waitForTimeout(1200);
     await page.screenshot({ path: path.join(shots, 'rack.png'), fullPage: false });
     await page.locator('.mod[data-id="sqncr"]').screenshot({ path: path.join(shots, 'sqncr.png') });
+  }
+  // B5: a session saved by an older build (index ref 'f:44', patch Crackle Field), and a reloaded RANDOM session
+  {
+    const vm = require('vm'); const ctxv = {}; for (const f of ['specs', 'patch', 'presets']) vm.runInThisContext(fs.readFileSync(path.join(ROOT, 'js', f + '.js'), 'utf8'));
+    const o = MasterPatch.serialize(MasterPatch.fromPreset(MASTER_PRESETS.find(p => p.name === 'Crackle Field'))); o.current = 'f:44'; o.dirty = false;
+    const c2 = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    await c2.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('master-of-all.session', s); } }, JSON.stringify(o));
+    const p2 = await c2.newPage(); p2.on('pageerror', e => errors.push('[B5] ' + String(e.stack || e)));
+    await p2.goto(url); await p2.click('#splashPower'); await p2.waitForFunction(() => MasterApp.ready);
+    const m2 = await p2.evaluate(() => Array.from(document.querySelectorAll('#presetSel option')).map(o => o.value));
+    const ci = m2.indexOf('f:Crackle Field');
+    const s2 = await p2.evaluate(() => ({ cur: MasterApp.current, menu: document.querySelector('#presetSel').selectedOptions[0].textContent, pos: document.getElementById('ppos').textContent }));
+    check(s2.cur === 'f:Crackle Field' && s2.menu === 'Crackle Field' && s2.pos === (ci + 1) + '/' + m2.length, 'B5 old index session migrates by name (' + s2.pos + ', menu shows ' + s2.menu + ')');
+    await p2.click('#next'); await p2.waitForTimeout(150);
+    check(await p2.evaluate(() => MasterApp.current) === m2[(ci + 1) % m2.length], 'B5 ▶ then loads the preset after Crackle Field');
+    await p2.selectOption('#presetSel', m2[3]); await p2.waitForTimeout(150);
+    await p2.click('#random'); await p2.waitForTimeout(300);
+    await p2.reload(); await p2.click('#splashPower'); await p2.waitForFunction(() => MasterApp.ready);
+    await p2.click('#next'); await p2.waitForTimeout(150);
+    check(await p2.evaluate(() => MasterApp.current) === m2[4], 'B5 after reloading a RANDOM session, ▶ continues from the preset loaded before RANDOM');
+    await c2.close();
   }
   check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await browser.close(); srv.close();

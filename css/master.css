@@ -43,6 +43,7 @@ button { cursor: pointer; }
 .brand small { color: var(--ink3); font-size: 11px; letter-spacing: 0.08em; }
 .grp { display: flex; align-items: center; gap: 6px; }
 .btn {
+  touch-action: manipulation; /* fast taps never double-tap-zoom on phones */
   background: var(--panel2); border: 1px solid var(--edge); border-radius: 6px; padding: 6px 10px;
   font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
 }
