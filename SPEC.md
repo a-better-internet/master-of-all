@@ -70,6 +70,7 @@ Living spec. Read before any work; update after any work (CLAUDE.md). Status of 
 | D14 | 2026-12-23 | preset refs use the preset **name** (names are unique, C1) instead of the array index: `f:<name>` / `u:<name>`; old `f:<index>` session refs are migrated by the session's saved patch name | Index refs break whenever presets are inserted — the cause of (b) and a risk for (c). Names avoid slug collisions from "·", "’" and accents |
 | D15 | 2026-12-23 | quality.js gets thresholds and exits non-zero on failure | "Optimized" must be measurable and enforced |
 | D16 | 2026-12-23 | each DSP fix is its own commit; v1 stays on `claude/admiring-archimedes-40b5cb` as the rollback point | Any audible change can be reverted on its own |
+| D17 | 2026-12-23 | Older Latin preset titles that are also real work titles (*Creación de la Tierra*, *Cromoplastofonia*, *Intensidad y Altura* …) stay as they are; new titles avoid real work titles | User decision. Renaming would detach saved sessions; the notes and the "Homage ·" label already frame them as homages |
 
 ## 4. This round: work items
 
@@ -218,6 +219,8 @@ before/after Playwright screenshots. Update this file after every round.
   blocked for keyboard users) and overstated claims (A5, A12, A1 @96k, A8 wording, CPU method, missing tests). All
   fixed or corrected above. Known, not changed: older Latin titles that are also real work titles (e.g. *Creación de
   la Tierra*, *Cromoplastofonia*, *Intensidad y Altura*) — renaming would break saved sessions and is the user's call.
+- 2026-12-23 — User decided to **keep the older titles** (D17). Round closed; no open items except the B6
+  manual browser checklist (Firefox/Safari) for the user.
 
 ## 7. Audit results and per-preset notes (round 2026-12-23)
 
